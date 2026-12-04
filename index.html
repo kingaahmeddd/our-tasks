@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Task Tracker — أحمد ويوسف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#04070a;
+    --bg2:#07130c;
+    --glass:rgba(255,255,255,.045);
+    --glass2:rgba(255,255,255,.07);
+    --stroke:rgba(64,255,150,.28);
+    --stroke-soft:rgba(255,255,255,.09);
+    --green:#2fe07c;
+    --green-deep:#12b76a;
+    --green-dim:#1a3d2a;
+    --text:#eef7f1;
+    --muted:#9db3a6;
+    --faint:#6d8577;
+    --red:#ff5f57; --yellow:#febc2e; --dotgreen:#28c840;
+    --danger:#ff7a72;
+    --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"IBM Plex Sans Arabic", system-ui, sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(24,120,64,.28), transparent 60%),
+      radial-gradient(700px 480px at 0% 110%, rgba(18,90,50,.22), transparent 60%),
+      linear-gradient(160deg, #050a07 0%, #030504 55%, #06110a 100%);
+    min-height:100vh;
+  }
+  .num{font-family:"Space Grotesk","IBM Plex Sans Arabic",sans-serif; direction:ltr; unicode-bidi:embed}
+  button{font-family:inherit; cursor:pointer}
+  button, input, select{min-height:44px}
+
+  /* ===== Shell: sidebar (left, like reference) + main panel ===== */
+  .shell{
+    direction:ltr;
+    display:grid;
+    grid-template-columns:86px minmax(0,1fr);
+    gap:18px;
+    max-width:1180px;
+    margin:0 auto;
+    padding:22px 18px 34px;
+    align-items:stretch;
+  }
+  .glass{
+    background:linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.02) 55%, rgba(30,120,70,.06));
+    border:1px solid var(--stroke);
+    border-radius:var(--radius);
+    box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 18px 50px rgba(0,0,0,.5), 0 0 34px rgba(30,220,120,.07), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+  }
+  .dots{display:flex; gap:8px; direction:ltr}
+  .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .dots i:nth-child(1){background:var(--red)}
+  .dots i:nth-child(2){background:var(--yellow)}
+  .dots i:nth-child(3){background:var(--dotgreen)}
+
+  /* Sidebar */
+  .rail{direction:ltr; display:flex; flex-direction:column; align-items:center; padding:16px 0 18px; gap:6px}
+  .rail .dots{margin-bottom:18px}
+  .mark{
+    width:46px;height:46px;border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #5cf79b, var(--green-deep) 62%, #0a5c31);
+    display:grid;place-items:center;
+    box-shadow:0 0 22px rgba(47,224,124,.45);
+    margin-bottom:20px;
+  }
+  .mark svg{width:26px;height:26px}
+  .rail-btn{
+    width:52px;height:52px;border-radius:16px;border:1px solid transparent;
+    background:transparent;color:#cfe6d8;display:grid;place-items:center;position:relative;
+    transition:background .18s, color .18s, border-color .18s;
+  }
+  .rail-btn svg{width:23px;height:23px}
+  .rail-btn:hover{background:var(--glass2)}
+  .rail-btn.active{background:rgba(47,224,124,.13); color:#fff; border-color:rgba(64,255,150,.25)}
+  .rail-btn.active::before{
+    content:""; position:absolute; left:-17px; top:50%; transform:translateY(-50%);
+    width:4px; height:26px; border-radius:4px; background:#fff; box-shadow:0 0 12px rgba(255,255,255,.8);
+  }
+  .rail-spacer{flex:1}
+  .rail-avatar{
+    width:48px;height:48px;border-radius:50%;border:2px solid rgba(64,255,150,.5);
+    display:grid;place-items:center;font-weight:700;font-size:19px;color:#04160b;
+    background:linear-gradient(140deg,#8ff5bb,#25c96d);
+  }
+  .rail-avatar.you{background:linear-gradient(140deg,#ffe9a8,#f5b93f); border-color:rgba(255,210,100,.55)}
+
+  /* Main panel */
+  .main{direction:rtl; padding:20px 22px 22px; min-width:0}
+  .main-top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
+  .brand h1{margin:2px 0 0; font-size:30px; font-weight:700; letter-spacing:-.2px}
+  .brand h1 .tt{color:var(--green); text-shadow:0 0 24px rgba(47,224,124,.5)}
+  .brand p{margin:4px 0 0; color:var(--muted); font-size:14px}
+  .rule{height:1px; background:linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); margin:16px 0 18px}
+
+  /* Identity picker */
+  .who{
+    display:flex; flex-wrap:wrap; align-items:center; gap:12px;
+    background:var(--glass); border:1px solid var(--stroke-soft); border-radius:16px; padding:12px 14px;
+  }
+  .who b{font-size:15px}
+  .who .opts{display:flex; gap:8px; flex-wrap:wrap}
+  .who-btn{
+    border:1px solid var(--stroke-soft); background:rgba(255,255,255,.03); color:var(--text);
+    border-radius:999px; padding:8px 20px; font-size:15px; font-weight:600; min-height:44px;
+  }
+  .who-btn.sel-ahmed{background:rgba(47,224,124,.16); border-color:var(--green); color:#a9f7c9}
+  .who-btn.sel-youssef{background:rgba(245,185,63,.14); border-color:#f5b93f; color:#ffe1a1}
+  .mode-tag{margin-inline-start:auto; font-size:12px; color:var(--faint); display:flex; align-items:center; gap:7px}
+  .mode-tag i{width:8px;height:8px;border-radius:50%;background:var(--green); box-shadow:0 0 10px var(--green); display:block}
+
+  /* Nav menu (like reference list) */
+  .menu-label{font-size:12px; letter-spacing:.14em; color:var(--faint); margin:20px 2px 8px; font-weight:600}
+  .menu{display:flex; flex-direction:column; gap:2px}
+  .menu-item{
+    display:flex; align-items:center; gap:12px; width:100%;
+    background:transparent; border:0; color:#dcefe3; text-align:start;
+    padding:10px 12px; border-radius:12px; font-size:15.5px; min-height:48px;
+  }
+  .menu-item svg{width:21px;height:21px; flex:none; color:#b9d6c4}
+  .menu-item .chev{margin-inline-start:auto; color:var(--faint); font-size:18px}
+  .menu-item .count{margin-inline-start:auto; background:rgba(255,255,255,.08); border:1px solid var(--stroke-soft); color:#e8f5ec; border-radius:999px; padding:1px 10px; font-size:12.5px}
+  .menu-item:hover{background:rgba(255,255,255,.05)}
+  .menu-item.active{background:linear-gradient(90deg, rgba(47,224,124,.16), rgba(47,224,124,.03)); color:#fff}
+  .menu-item.active svg{color:var(--green)}
+
+  /* Dashboard + pyramids */
+  .dash{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:20px}
+  .person{
+    background:var(--glass); border:1px solid var(--stroke-soft); border-radius:18px; padding:16px 16px 14px;
+  }
+  .person.me{border-color:var(--stroke); box-shadow:0 0 26px rgba(30,220,120,.08)}
+  .person-head{display:flex; align-items:center; gap:11px}
+  .avatar{width:44px;height:44px;border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:18px; color:#04160b; flex:none}
+  .avatar.ahmed{background:linear-gradient(140deg,#8ff5bb,#25c96d)}
+  .avatar.youssef{background:linear-gradient(140deg,#ffe9a8,#f5b93f)}
+  .person-head h3{margin:0; font-size:18px}
+  .person-head small{color:var(--muted); font-size:12.5px}
+  .me-tag{margin-inline-start:auto; font-size:11.5px; color:#a9f7c9; border:1px solid rgba(64,255,150,.4); padding:2px 10px; border-radius:999px}
+  .pyramid-wrap{display:flex; align-items:center; gap:14px; margin-top:12px}
+  .pyramid{flex:none}
+  .big-pct{font-size:40px; font-weight:700; line-height:1}
+  .pct-note{color:var(--muted); font-size:13px; margin-top:5px}
+  .stats{display:flex; gap:16px; margin-top:12px; flex-wrap:wrap}
+  .stat b{display:block; font-size:19px}
+  .stat span{font-size:12px; color:var(--faint)}
+  .bar{height:9px; border-radius:99px; background:rgba(255,255,255,.09); margin-top:14px; overflow:hidden}
+  .bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--green-deep), var(--green)); box-shadow:0 0 14px rgba(47,224,124,.55); transition:width .5s ease}
+  .bar.amber i{background:linear-gradient(90deg,#d99a22,#f5b93f); box-shadow:0 0 14px rgba(245,185,63,.5)}
+
+  /* Add task */
+  .add-card{margin-top:16px; background:var(--glass); border:1px solid var(--stroke-soft); border-radius:18px; padding:16px}
+  .add-card h3{margin:0 0 4px; font-size:16.5px}
+  .add-card p{margin:0 0 12px; color:var(--muted); font-size:13px}
+  .add-row{display:flex; gap:9px; flex-wrap:wrap}
+  .add-row input[type=text]{flex:2 1 220px}
+  .add-row input[type=date]{flex:1 1 150px}
+  input[type=text], input[type=date]{
+    background:rgba(0,0,0,.35); border:1px solid var(--stroke-soft); border-radius:12px;
+    color:var(--text); padding:10px 14px; font-size:15px; font-family:inherit; color-scheme:dark;
+  }
+  input:focus{outline:2px solid rgba(47,224,124,.55); outline-offset:1px; border-color:var(--green)}
+  .btn-add{
+    background:linear-gradient(140deg,#3ce68a,#14b862); color:#03150a; font-weight:700; font-size:15px;
+    border:0; border-radius:12px; padding:10px 22px; box-shadow:0 6px 22px rgba(30,220,120,.3);
+  }
+  .btn-add:active{transform:scale(.98)}
+
+  /* Task columns */
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px}
+  .col{background:var(--glass); border:1px solid var(--stroke-soft); border-radius:18px; padding:16px; min-width:0}
+  .col.mine{border-color:var(--stroke)}
+  .col h3{margin:0; font-size:16.5px; display:flex; align-items:center; gap:9px}
+  .col h3 .sub{font-size:12px; color:var(--faint); font-weight:400}
+  .task-list{list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .task{
+    display:flex; align-items:center; gap:11px;
+    background:rgba(255,255,255,.035); border:1px solid var(--stroke-soft);
+    border-radius:13px; padding:9px 11px;
+  }
+  .task.done{background:rgba(47,224,124,.06)}
+  .check{
+    width:40px;height:40px; min-height:40px; flex:none; border-radius:50%;
+    border:2px solid rgba(255,255,255,.3); background:transparent; color:transparent;
+    display:grid; place-items:center; font-size:17px; padding:0;
+  }
+  .check svg{width:19px;height:19px}
+  .task.done .check{background:var(--green); border-color:var(--green); color:#03150a; box-shadow:0 0 14px rgba(47,224,124,.5)}
+  .check.static{border-color:rgba(255,255,255,.16); cursor:default}
+  .task.done .check.static{background:rgba(47,224,124,.35); border-color:rgba(47,224,124,.35); color:#dffbea; box-shadow:none}
+  .task-body{flex:1; min-width:0}
+  .task-title{font-size:15px; font-weight:500; overflow-wrap:anywhere}
+  .task.done .task-title{text-decoration:line-through; color:var(--muted)}
+  .task-meta{font-size:12px; color:var(--faint); margin-top:1px}
+  .task-meta .late{color:var(--danger)}
+  .icon-btn{
+    width:40px;height:40px; min-height:40px; flex:none; border-radius:11px; padding:0;
+    border:1px solid transparent; background:transparent; color:var(--faint); display:grid; place-items:center;
+  }
+  .icon-btn svg{width:18px;height:18px}
+  .icon-btn.del:hover{color:var(--danger); border-color:rgba(255,122,114,.35); background:rgba(255,122,114,.08)}
+  .cheer{
+    flex:none; border:1px solid rgba(64,255,150,.35); background:rgba(47,224,124,.08); color:#a9f7c9;
+    border-radius:999px; padding:6px 13px; font-size:13px; font-weight:600; min-height:40px;
+  }
+  .cheer:active{transform:scale(.96)}
+  .cheers-n{font-size:12px; color:var(--green); white-space:nowrap}
+  .empty{color:var(--faint); font-size:13.5px; text-align:center; padding:20px 8px; border:1px dashed rgba(255,255,255,.13); border-radius:13px; margin-top:14px}
+
+  /* Current user card (bottom, like reference) */
+  .user-card{
+    margin-top:20px; display:flex; align-items:center; gap:13px;
+    border-top:1px solid rgba(255,255,255,.1); padding-top:16px;
+  }
+  .user-card .avatar{width:50px;height:50px;font-size:20px}
+  .user-card b{font-size:16.5px; display:block}
+  .user-card small{color:var(--muted); font-size:12.5px}
+  .switch-btn{
+    margin-inline-start:auto; background:transparent; border:1px solid var(--stroke-soft); color:var(--text);
+    border-radius:11px; padding:8px 16px; font-size:13.5px; min-height:44px;
+  }
+  .switch-btn:hover{border-color:var(--green)}
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translate(-50%, 80px); z-index:50;
+    background:rgba(10,26,17,.92); border:1px solid var(--stroke); color:#d9ffe9;
+    padding:11px 20px; border-radius:999px; font-size:14px; backdrop-filter:blur(10px);
+    transition:transform .35s ease; box-shadow:0 12px 34px rgba(0,0,0,.5); max-width:92vw; text-align:center;
+  }
+  .toast.show{transform:translate(-50%, 0)}
+
+  @media (max-width:760px){
+    .shell{grid-template-columns:64px minmax(0,1fr); gap:11px; padding:14px 10px 26px}
+    .rail-btn{width:46px;height:46px}
+    .rail-btn.active::before{left:-11px}
+    .mark{width:40px;height:40px}
+    .rail-avatar{width:42px;height:42px;font-size:16px}
+    .main{padding:16px 14px 18px}
+    .brand h1{font-size:24px}
+    .dash, .cols{grid-template-columns:1fr}
+    .big-pct{font-size:34px}
+    .mode-tag{margin-inline-start:0}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- ===== Slim icon rail ===== -->
+  <aside class="glass rail" aria-label="التنقل">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 12.5 9.5 18 20 6.5" stroke="#04160b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <button class="rail-btn active" data-view="all" title="كل المهام" aria-label="كل المهام">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>
+    </button>
+    <button class="rail-btn" data-view="mine" title="مهامي" aria-label="مهامي">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+    </button>
+    <button class="rail-btn" data-view="partner" title="مهام صاحبي" aria-label="مهام صاحبي">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+    </button>
+    <button class="rail-btn" data-view="dash" title="لوحة المقارنة" aria-label="لوحة المقارنة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2z"/><path d="M12 9v5"/><path d="M8.5 20 12 14l3.5 6"/></svg>
+    </button>
+    <div class="rail-spacer"></div>
+    <div class="rail-avatar" id="railAvatar" title="المستخدم الحالي">؟</div>
+  </aside>
+
+  <!-- ===== Main panel ===== -->
+  <main class="glass main">
+    <div class="main-top">
+      <div class="brand">
+        <h1>Task <span class="tt">Tracker</span></h1>
+        <p>مهام أحمد ويوسف — خطوة بخطوة، لحد قمة الهرم.</p>
+      </div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="rule"></div>
+
+    <!-- Identity -->
+    <section class="who" aria-label="اختيار المستخدم">
+      <b>أنت مين؟</b>
+      <div class="opts">
+        <button class="who-btn" id="whoAhmed">أحمد</button>
+        <button class="who-btn" id="whoYoussef">يوسف</button>
+      </div>
+      <span class="mode-tag"><i></i><span id="modeText">الوضع المحلي — البيانات على هذا الجهاز</span></span>
+    </section>
+
+    <!-- Menu -->
+    <div class="menu-label">MENU</div>
+    <nav class="menu" aria-label="أقسام المهام">
+      <button class="menu-item active" data-view="all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>
+        كل المهام
+        <span class="count num" id="countAll">0</span>
+      </button>
+      <button class="menu-item" data-view="mine">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>
+        مهامي
+        <span class="count num" id="countMine">0</span>
+      </button>
+      <button class="menu-item" data-view="partner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.4a3.5 3.5 0 0 1 0 5.9M18.6 15.6c1.1.8 1.8 2.2 2 4.4"/></svg>
+        مهام صاحبي
+        <span class="count num" id="countPartner">0</span>
+      </button>
+      <button class="menu-item" data-view="dash">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+        لوحة المقارنة
+        <span class="chev">‹</span>
+      </button>
+    </nav>
+
+    <!-- Dashboard -->
+    <section class="dash" id="dashSection" aria-label="لوحة المقارنة">
+      <article class="person" id="cardAhmed">
+        <div class="person-head">
+          <div class="avatar ahmed">أ</div>
+          <div><h3>أحمد</h3><small>Ahmed</small></div>
+          <span class="me-tag" data-me-tag="ahmed" hidden>أنت</span>
+        </div>
+        <div class="pyramid-wrap">
+          <svg class="pyramid" width="118" height="92" viewBox="0 0 118 92" aria-hidden="true">
+            <g id="pyrAhmed"></g>
+          </svg>
+          <div>
+            <div class="big-pct num" id="pctAhmed">0%</div>
+            <div class="pct-note">نسبة الإنجاز</div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b class="num" id="totalAhmed">0</b><span>مهمة كلية</span></div>
+          <div class="stat"><b class="num" id="doneAhmed">0</b><span>مكتملة</span></div>
+          <div class="stat"><b class="num" id="leftAhmed">0</b><span>متبقية</span></div>
+        </div>
+        <div class="bar"><i id="barAhmed" style="width:0%"></i></div>
+      </article>
+
+      <article class="person" id="cardYoussef">
+        <div class="person-head">
+          <div class="avatar youssef">ي</div>
+          <div><h3>يوسف</h3><small>Youssef</small></div>
+          <span class="me-tag" data-me-tag="youssef" hidden>أنت</span>
+        </div>
+        <div class="pyramid-wrap">
+          <svg class="pyramid" width="118" height="92" viewBox="0 0 118 92" aria-hidden="true">
+            <g id="pyrYoussef"></g>
+          </svg>
+          <div>
+            <div class="big-pct num" id="pctYoussef">0%</div>
+            <div class="pct-note">نسبة الإنجاز</div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b class="num" id="totalYoussef">0</b><span>مهمة كلية</span></div>
+          <div class="stat"><b class="num" id="doneYoussef">0</b><span>مكتملة</span></div>
+          <div class="stat"><b class="num" id="leftYoussef">0</b><span>متبقية</span></div>
+        </div>
+        <div class="bar amber"><i id="barYoussef" style="width:0%"></i></div>
+      </article>
+    </section>
+
+    <!-- Add task -->
+    <section class="add-card" id="addSection">
+      <h3 id="addTitle">أضف مهمة جديدة</h3>
+      <p id="addNote">المهمة بتتضاف باسمك وبتظهر هنا فورًا — وصاحبك هيشوفها لحظيًا بين الجهازين بعد ربط Firebase.</p>
+      <form class="add-row" id="addForm">
+        <input type="text" id="taskTitle" placeholder="عنوان المهمة… مثال: إنهاء Task 04 من FocusTrack" maxlength="120" required>
+        <input type="date" id="taskDate" aria-label="يوم المهمة (اختياري)">
+        <button type="submit" class="btn-add">+ إضافة</button>
+      </form>
+    </section>
+
+    <!-- Task columns -->
+    <section class="cols" id="colsSection">
+      <div class="col" id="colAhmed">
+        <h3><span class="avatar ahmed" style="width:30px;height:30px;font-size:14px">أ</span> مهام أحمد <span class="sub" data-owner-note="ahmed"></span></h3>
+        <ul class="task-list" id="listAhmed"></ul>
+        <div class="empty" id="emptyAhmed" hidden>لا توجد مهام بعد.</div>
+      </div>
+      <div class="col" id="colYoussef">
+        <h3><span class="avatar youssef" style="width:30px;height:30px;font-size:14px">ي</span> مهام يوسف <span class="sub" data-owner-note="youssef"></span></h3>
+        <ul class="task-list" id="listYoussef"></ul>
+        <div class="empty" id="emptyYoussef" hidden>لا توجد مهام بعد.</div>
+      </div>
+    </section>
+
+    <!-- Current user card -->
+    <div class="user-card">
+      <div class="avatar ahmed" id="userAvatar">أ</div>
+      <div>
+        <b id="userName">أحمد</b>
+        <small id="userSub">المستخدم الحالي — مهامك قابلة للتعديل</small>
+      </div>
+      <button class="switch-btn" id="switchBtn">تبديل المستخدم</button>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- Firebase compat SDKs (تُستخدم فقط لو امتلأ firebaseConfig بالأسفل) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+/* ============================================================
+   ⚙️ إعدادات Firebase — حط إعدادات Firebase هنا
+   انسخ كائن firebaseConfig من Firebase Console
+   (Project settings → Your apps → Web app) والصقه مكان القيم الفاضية.
+   لو سبته فاضي، الصفحة هتشتغل في الوضع المحلي (localStorage) عادي.
+   ============================================================ */
+var firebaseConfig = {
+  apiKey: "AIzaSyBP6fcJZh6MIDTaFkgYQbMy_mYm2svBSbQ",
+  authDomain: "our-tasks-13ec3.firebaseapp.com",
+  projectId: "our-tasks-13ec3",
+  storageBucket: "our-tasks-13ec3.firebasestorage.app",
+  messagingSenderId: "613394832656",
+  appId: "1:613394832656:web:e1937c3a86e167fdfc9995"
+};
+
+(function(){
+  "use strict";
+  var PEOPLE = {
+    ahmed:  { name:"أحمد",  latin:"Ahmed",   initial:"أ", cls:"ahmed"  },
+    youssef:{ name:"يوسف",  latin:"Youssef", initial:"ي", cls:"youssef"}
+  };
+  var LS_KEY = "taskTrackerAhmedYoussef.v1";
+
+  var state = { me: null, tasks: [], view: "all" };
+  var db = null;         // Firestore handle (لو وضع Firebase شغال)
+  var remoteMode = false;
+
+  /* ---------- تخزين محلي ---------- */
+  function loadLocal(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(raw){ var d = JSON.parse(raw); state.me = d.me || null; state.tasks = Array.isArray(d.tasks) ? d.tasks : []; }
+    }catch(e){ state.tasks = []; }
+  }
+  function saveLocal(){
+    if(remoteMode) return;
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks })); }catch(e){}
+  }
+
+  /* ---------- Firebase (اختياري) ---------- */
+  function tryFirebase(){
+    if(!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) return false;
+    if(typeof firebase === "undefined") return false;
+    try{
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      firebase.auth().signInAnonymously().catch(function(){});
+      db.collection("tasks").orderBy("createdAt","asc").onSnapshot(function(snap){
+        var arr = [];
+        snap.forEach(function(doc){ var t = doc.data(); t.id = doc.id; arr.push(t); });
+        state.tasks = arr; remoteMode = true; render();
+      }, function(){ /* لو حصل خطأ نفضل على المحلي */ });
+      remoteMode = true;
+      document.getElementById("modeText").textContent = "وضع Firebase — تحديث لحظي بين الجهازين";
+      document.getElementById("addNote").textContent = "المهمة بتتضاف باسمك أنت، وصاحبك هيشوفها على طول لحظيًا.";
+      return true;
+    }catch(e){ db = null; remoteMode = false; return false; }
+  }
+
+  /* ---------- عمليات المهام ---------- */
+  function uid(){ return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function addTask(title, date){
+    var t = { id: uid(), title: title, date: date || "", owner: state.me, done: false, cheers: 0, createdAt: Date.now() };
+    if(remoteMode && db){ db.collection("tasks").doc(t.id).set(t).catch(function(){}); }
+    else { state.tasks.push(t); saveLocal(); render(); }
+  }
+  function toggleTask(id){
+    var t = find(id); if(!t || t.owner !== state.me) return;
+    if(remoteMode && db){ db.collection("tasks").doc(id).update({ done: !t.done }).catch(function(){}); }
+    else { t.done = !t.done; saveLocal(); render(); }
+  }
+  function deleteTask(id){
+    var t = find(id); if(!t || t.owner !== state.me) return;
+    if(remoteMode && db){ db.collection("tasks").doc(id).delete().catch(function(){}); }
+    else { state.tasks = state.tasks.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
+  }
+  function cheerTask(id){
+    var t = find(id); if(!t || t.owner === state.me) return;
+    if(remoteMode && db){ db.collection("tasks").doc(id).update({ cheers: (t.cheers||0) + 1 }).catch(function(){}); }
+    else { t.cheers = (t.cheers||0) + 1; saveLocal(); render(); }
+    toast("أرسلت تشجيعًا لـ" + PEOPLE[t.owner].name + " 👏".replace(" 👏",""));
+  }
+  function find(id){ for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i]; return null; }
+
+  /* ---------- عرض ---------- */
+  function esc(s){ return String(s||"").replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function statsFor(owner){
+    var list = state.tasks.filter(function(t){ return t.owner===owner; });
+    var done = list.filter(function(t){ return t.done; }).length;
+    return { total: list.length, done: done, left: list.length - done, pct: list.length ? Math.round(done/list.length*100) : 0 };
+  }
+  function fmtDate(d){
+    if(!d) return "";
+    var parts = d.split("-"); if(parts.length!==3) return d;
+    return parts[2] + "/" + parts[1] + "/" + parts[0];
+  }
+  function isLate(t){
+    if(t.done || !t.date) return false;
+    var today = new Date(); var iso = today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+    return t.date < iso;
+  }
+
+  /* هرم من 3 طبقات بيتلون من تحت لفوق حسب نسبة الإنجاز */
+  function drawPyramid(gid, pct, amber){
+    var g = document.getElementById(gid); if(!g) return;
+    // طبقات الهرم: [أعلى, وسط, أسفل] — إحداثيات مثلثات مقصوصة
+    var layers = [
+      "59,4 71,26 47,26",          // القمة
+      "44,30 74,30 83,52 35,52",   // الوسط
+      "32,56 86,56 98,84 20,84"    // القاعدة
+    ];
+    var filled = pct/100 * 3; // كام طبقة ممتلئة (من الأسفل)
+    var html = "";
+    for(var i=0;i<3;i++){
+      var fromBottom = 2 - i;                 // 0 = القاعدة
+      var frac = Math.max(0, Math.min(1, filled - fromBottom));
+      var base = amber ? "245,185,63" : "47,224,124";
+      var fill = frac <= 0 ? "rgba(255,255,255,.06)" : "rgba(" + base + "," + (0.25 + 0.75*frac) + ")";
+      var glow = frac >= 1 ? "drop-shadow(0 0 6px rgba(" + base + ",.65))" : "none";
+      html += '<polygon points="' + layers[i] + '" fill="' + fill + '" stroke="rgba(255,255,255,.22)" stroke-width="1.4" stroke-linejoin="round" style="filter:' + glow + '"/>';
+    }
+    g.innerHTML = html;
+  }
+
+  function taskHTML(t){
+    var mine = t.owner === state.me;
+    var checkInner = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+    var meta = "";
+    if(t.date) meta += '<span class="' + (isLate(t) ? "late" : "") + '">' + (isLate(t) ? "متأخرة — " : "") + fmtDate(t.date) + '</span>';
+    var cheers = t.cheers ? '<span class="cheers-n">تشجيع × ' + t.cheers + '</span>' : "";
+    var right = "";
+    if(mine){
+      right = '<button class="icon-btn del" data-del="' + t.id + '" aria-label="حذف المهمة" title="حذف">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button>';
+    } else {
+      right = '<button class="cheer" data-cheer="' + t.id + '">شجّع</button>';
+    }
+    var checkBtn = mine
+      ? '<button class="check" data-toggle="' + t.id + '" aria-label="تعليم كمكتملة">' + checkInner + '</button>'
+      : '<span class="check static" aria-hidden="true">' + checkInner + '</span>';
+    return '<li class="task' + (t.done ? " done" : "") + '">' + checkBtn +
+      '<div class="task-body"><div class="task-title">' + esc(t.title) + '</div>' +
+      (meta ? '<div class="task-meta">' + meta + '</div>' : "") + '</div>' +
+      cheers + right + '</li>';
+  }
+
+  function renderList(owner, listId, emptyId){
+    var list = state.tasks.filter(function(t){ return t.owner===owner; });
+    // غير المكتملة الأول، ثم حسب تاريخ الإنشاء
+    list.sort(function(a,b){ return (a.done===b.done) ? (a.createdAt-b.createdAt) : (a.done?1:-1); });
+    document.getElementById(listId).innerHTML = list.map(taskHTML).join("");
+    document.getElementById(emptyId).hidden = list.length > 0;
+  }
+
+  function render(){
+    if(!state.me) state.me = "ahmed";
+    var me = PEOPLE[state.me], other = state.me === "ahmed" ? "youssef" : "ahmed";
+
+    // أزرار «أنت مين؟»
+    document.getElementById("whoAhmed").className = "who-btn" + (state.me==="ahmed" ? " sel-ahmed" : "");
+    document.getElementById("whoYoussef").className = "who-btn" + (state.me==="youssef" ? " sel-youssef" : "");
+
+    // كارت المستخدم الحالي + أفاتار الشريط
+    document.getElementById("userName").textContent = me.name;
+    document.getElementById("userAvatar").textContent = me.initial;
+    document.getElementById("userAvatar").className = "avatar " + me.cls;
+    var ra = document.getElementById("railAvatar");
+    ra.textContent = me.initial; ra.className = "rail-avatar" + (state.me==="youssef" ? " you" : "");
+    document.getElementById("addTitle").textContent = "أضف مهمة جديدة يا " + me.name;
+
+    // وسوم «أنت»
+    var tags = document.querySelectorAll("[data-me-tag]");
+    for(var i=0;i<tags.length;i++) tags[i].hidden = tags[i].getAttribute("data-me-tag") !== state.me;
+    var notes = document.querySelectorAll("[data-owner-note]");
+    for(var j=0;j<notes.length;j++){
+      var o = notes[j].getAttribute("data-owner-note");
+      notes[j].textContent = o === state.me ? "— مهامك، تقدر تعدّلها" : "— للاطلاع والتشجيع";
+    }
+    document.getElementById("colAhmed").classList.toggle("mine", state.me==="ahmed");
+    document.getElementById("colYoussef").classList.toggle("mine", state.me==="youssef");
+    document.getElementById("cardAhmed").classList.toggle("me", state.me==="ahmed");
+    document.getElementById("cardYoussef").classList.toggle("me", state.me==="youssef");
+
+    // الداشبورد
+    ["ahmed","youssef"].forEach(function(owner){
+      var s = statsFor(owner), cap = owner==="ahmed" ? "Ahmed" : "Youssef";
+      document.getElementById("total"+cap).textContent = s.total;
+      document.getElementById("done"+cap).textContent = s.done;
+      document.getElementById("left"+cap).textContent = s.left;
+      document.getElementById("pct"+cap).textContent = s.pct + "%";
+      document.getElementById("bar"+cap).style.width = s.pct + "%";
+      drawPyramid("pyr"+cap, s.pct, owner==="youssef");
+    });
+
+    // عدّادات القائمة
+    document.getElementById("countAll").textContent = state.tasks.length;
+    document.getElementById("countMine").textContent = statsFor(state.me).total;
+    document.getElementById("countPartner").textContent = statsFor(other).total;
+
+    // القوائم + الفلترة حسب العرض الحالي
+    renderList("ahmed", "listAhmed", "emptyAhmed");
+    renderList("youssef", "listYoussef", "emptyYoussef");
+    var cols = document.getElementById("colsSection");
+    var dash = document.getElementById("dashSection");
+    var add = document.getElementById("addSection");
+    dash.style.display = ""; cols.style.display = ""; add.style.display = "";
+    if(state.view === "mine"){
+      document.getElementById(state.me==="ahmed" ? "colYoussef" : "colAhmed").style.display = "none";
+      document.getElementById(state.me==="ahmed" ? "colAhmed" : "colYoussef").style.display = "";
+      cols.style.gridTemplateColumns = "1fr";
+    } else if(state.view === "partner"){
+      document.getElementById(state.me==="ahmed" ? "colAhmed" : "colYoussef").style.display = "none";
+      document.getElementById(state.me==="ahmed" ? "colYoussef" : "colAhmed").style.display = "";
+      cols.style.gridTemplateColumns = "1fr"; add.style.display = "none";
+    } else if(state.view === "dash"){
+      cols.style.display = "none"; add.style.display = "none";
+    } else {
+      document.getElementById("colAhmed").style.display = "";
+      document.getElementById("colYoussef").style.display = "";
+      cols.style.gridTemplateColumns = "";
+    }
+
+    // تفعيل أزرار التنقل
+    var btns = document.querySelectorAll("[data-view]");
+    for(var k=0;k<btns.length;k++) btns[k].classList.toggle("active", btns[k].getAttribute("data-view") === state.view);
+  }
+
+  /* ---------- أحداث ---------- */
+  function setMe(who){
+    state.me = who; saveLocal(); render();
+    toast("أهلًا يا " + PEOPLE[who].name + " — دي مهامك دلوقتي");
+  }
+  document.getElementById("whoAhmed").addEventListener("click", function(){ setMe("ahmed"); });
+  document.getElementById("whoYoussef").addEventListener("click", function(){ setMe("youssef"); });
+  document.getElementById("switchBtn").addEventListener("click", function(){ setMe(state.me === "ahmed" ? "youssef" : "ahmed"); });
+
+  var navBtns = document.querySelectorAll("[data-view]");
+  for(var n=0;n<navBtns.length;n++){
+    navBtns[n].addEventListener("click", function(){ state.view = this.getAttribute("data-view"); render(); });
+  }
+
+  document.getElementById("addForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var title = document.getElementById("taskTitle").value.trim();
+    if(!title) return;
+    addTask(title, document.getElementById("taskDate").value);
+    document.getElementById("taskTitle").value = "";
+    document.getElementById("taskDate").value = "";
+    toast("اتضافت المهمة بنجاح");
+  });
+
+  document.getElementById("colsSection").addEventListener("click", function(e){
+    var t = e.target.closest("[data-toggle]");
+    if(t){ toggleTask(t.getAttribute("data-toggle")); return; }
+    var d = e.target.closest("[data-del]");
+    if(d){ deleteTask(d.getAttribute("data-del")); toast("اتحذفت المهمة"); return; }
+    var c = e.target.closest("[data-cheer]");
+    if(c){ cheerTask(c.getAttribute("data-cheer")); }
+  });
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+  }
+
+  /* ---------- بدء التشغيل ---------- */
+  loadLocal();
+  if(!state.me) state.me = "ahmed";
+  render();
+  tryFirebase(); // لو الإعدادات فاضية، بنفضل في الوضع المحلي من غير أي خطأ
+})();
+</script>
+</body>
+</html>
