@@ -1174,7 +1174,10 @@ var firebaseConfig = {
   var now = new Date();
   var state = {
     me: null, tasks: [], notes: [], sections: null, view: "mine",
-    calY: now.getFullYear(), calM: now.getMonth(), selDay: todayISO()
+    calY: now.getFullYear(), calM: now.getMonth(), selDay: todayISO(),
+    pendingDeletes: { notes: [] },   // نوتات اتحذفت محليًا ولسه حذفها موصلش السيرفر
+    sectionsDirty: false,            // الأقسام المحلية فيها تغيير لسه متوصلش السيرفر
+    sectionsFromLocal: false         // الأقسام الحالية جاية من التخزين المحلي ومحتاجة ترحيل/دمج
   };
   var expandedDetails = {}; // id -> true (حالة عرض التفاصيل أثناء الجلسة)
   var db = null;
@@ -1182,17 +1185,36 @@ var firebaseConfig = {
   var remoteLoaded = false;   // وصلت أول بيانات فعلية من Firestore
   var remoteError = false;    // آخر محاولة اتصال فشلت أو علّقت
   var unsubTasks = null, unsubNotes = null, unsubSections = null, retryTimer = null, loadWatchdog = null;
+  var serverTaskIds = {}, serverNoteIds = {};   // آخر معرّفات وصلت فعليًا من السيرفر لكل مجموعة
+  var notesLoaded = false;                      // وصل أول snapshot/جلب فعلي للكراسة
+  var sectionsSeq = 0;                          // ترقيم كتابات الأقسام عشان رد قديم ميمسحش حالة أحدث
+  var syncRetryTimer = null;
 
-  /* ---------- تخزين محلي ---------- */
+  /* ---------- تخزين محلي ----------
+     المرآة المحلية شغالة دايمًا (حتى في الوضع المتصل): هي شبكة الأمان اللي بتخلي
+     أي عنصر اتكتب والاتصال واقع يفضل موجود، وبيترحّل لـ Firestore تلقائيًا
+     أول ما الاتصال يرجع — بدل ما كان أي snapshot يمسحه نهائيًا. */
   function loadLocal(){
     try{
       var raw = localStorage.getItem(LS_KEY);
-      if(raw){ var d = JSON.parse(raw); state.me = d.me || null; state.tasks = Array.isArray(d.tasks) ? d.tasks : []; state.notes = Array.isArray(d.notes) ? d.notes : []; var secs = normalizeSections(d.sections); if(secs) state.sections = secs; }
+      if(raw){
+        var d = JSON.parse(raw);
+        state.me = d.me || null;
+        state.tasks = Array.isArray(d.tasks) ? d.tasks : [];
+        state.notes = Array.isArray(d.notes) ? d.notes : [];
+        // أي عنصر جاي من التخزين المحلي ممكن يكون السيرفر لسه ميعرفوش: علّمه «محلي»
+        // عشان الدمج مع الـ snapshot ميضيّعوش، والمزامنة ترحّله لو مش موجود على السيرفر
+        state.tasks.forEach(function(t){ t._local = true; delete t._syncing; });
+        state.notes.forEach(function(n){ n._local = true; delete n._syncing; });
+        if(d.pendingDeletes && Array.isArray(d.pendingDeletes.notes)) state.pendingDeletes.notes = d.pendingDeletes.notes;
+        state.sectionsDirty = !!d.sectionsDirty;
+        var secs = normalizeSections(d.sections);
+        if(secs){ state.sections = secs; state.sectionsFromLocal = true; }
+      }
     }catch(e){ state.tasks = []; state.notes = []; }
   }
   function saveLocal(){
-    if(remoteMode) return;
-    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks, notes: state.notes, sections: state.sections })); }catch(e){}
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks, notes: state.notes, sections: state.sections, pendingDeletes: state.pendingDeletes, sectionsDirty: state.sectionsDirty })); }catch(e){}
   }
 
   /* ---------- Firebase ---------- */
@@ -1216,19 +1238,62 @@ var firebaseConfig = {
     });
     return arr;
   }
+  function idSet(arr){ var s = {}; arr.forEach(function(x){ s[x.id] = true; }); return s; }
+  /* دمج آمن بين بيانات السيرفر والحالة المحلية:
+     - نسخة السيرفر هي الأساس، إلا لو النسخة المحلية عليها تغيير لسه متوصلش (_dirty) فالمحلية تكسب.
+     - أي عنصر محلي مش موجود على السيرفر ولسه مترحّلش (_dirty/_local) بيتحافظ عليه وبيترحّل، مش بيتمسح.
+     - أي عنصر محذوف محليًا وحذفه لسه معلّق (delIds) مبيظهرش حتى لو السيرفر لسه شايفه. */
+  function mergeSnapshot(localArr, serverArr, delIds){
+    var sIds = idSet(serverArr);
+    var localById = {};
+    localArr.forEach(function(x){ localById[x.id] = x; });
+    var out = [];
+    serverArr.forEach(function(s){
+      if(delIds && delIds.indexOf(s.id) !== -1) return;
+      var l = localById[s.id];
+      out.push((l && l._dirty) ? l : s);
+    });
+    localArr.forEach(function(l){
+      if(!sIds[l.id] && (l._dirty || l._local) && !(delIds && delIds.indexOf(l.id) !== -1)) out.push(l);
+    });
+    return out;
+  }
+  // تنبيه واضح (مُهدّأ) بدل الاختفاء الصامت لما كتابة للسيرفر تقع
+  var lastFailToast = 0;
+  function writeFailToast(){
+    var t = Date.now();
+    if(t - lastFailToast < 8000) return;
+    lastFailToast = t;
+    toast("تعذّر الوصول لقاعدة البيانات — التغيير اتحفظ على الجهاز ده وهيتزامن تلقائيًا أول ما الاتصال يرجع");
+  }
+  function scheduleSyncRetry(){
+    if(syncRetryTimer) return;
+    syncRetryTimer = setTimeout(function(){ syncRetryTimer = null; flushPending(); }, 6000);
+  }
+  // صيغة نظيفة للمستندات (من غير علامات المزامنة المحلية)
+  function taskDoc(t){
+    return { title: t.title || "", date: t.date || "", details: t.details || "", owner: t.owner, done: !!t.done, cheers: t.cheers || 0, createdAt: t.createdAt || Date.now() };
+  }
+  function noteDoc(n){
+    return { heading: n.heading || "", text: n.text || "", category: noteSectionId(n), pinned: !!n.pinned, owner: n.owner, createdAt: n.createdAt || Date.now(),
+      attachments: (n.attachments || []).map(function(a){ return { fileId: a.fileId, name: a.name, type: a.type, size: a.size }; }) };
+  }
   function markRemoteLoaded(){
     remoteMode = true; remoteLoaded = true; remoteError = false;
     if(loadWatchdog){ clearTimeout(loadWatchdog); loadWatchdog = null; }
     if(retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
     setModeText("متصل — تحديث لحظي بين الجهازين");
   }
+  function scheduleRetry(){
+    if(retryTimer) return;
+    retryTimer = setTimeout(function(){ retryTimer = null; subscribeRemote(); }, 5000);
+  }
   function onRemoteError(){
     // فشل الاشتراك كان بيعدّي بصمت قبل كده ويسيب الصفحة فاضية على طول — دلوقتي بنحاول تاني وبنوضّح للمستخدم
     remoteError = true;
     setModeText("تعذّر الاتصال بقاعدة البيانات — جارٍ إعادة المحاولة تلقائيًا");
     render();
-    if(retryTimer) clearTimeout(retryTimer);
-    retryTimer = setTimeout(function(){ subscribeRemote(); }, 5000);
+    scheduleRetry();
   }
   function reconnectRemote(){
     remoteError = false;
@@ -1236,17 +1301,61 @@ var firebaseConfig = {
     render();
     subscribeRemote();
   }
-  // خطة بديلة: لو الاشتراك اللحظي علّق، هات المهام بطلب مباشر واحد
+  // خطة بديلة: لو الاشتراك اللحظي علّق، هات البيانات بطلب مباشر واحد (مهام + كراسة + أقسام)
   function fetchOnceFallback(){
     if(!db || remoteLoaded) return;
     db.collection("tasks").get().then(function(snap){
       if(remoteLoaded) return;
       var arr = mapDocs(snap);
-      arr.sort(function(a,b){ return a.createdAt - b.createdAt; });
-      state.tasks = arr;
+      serverTaskIds = idSet(arr);
+      state.tasks = mergeSnapshot(state.tasks, arr, null);
+      state.tasks.sort(function(a,b){ return a.createdAt - b.createdAt; });
       markRemoteLoaded();
+      saveLocal();
       render();
+      flushPending();
     }).catch(function(){ onRemoteError(); });
+  }
+  function fetchNotesOnce(){
+    if(!db || notesLoaded) return;
+    db.collection("notes").get().then(function(snap){
+      if(notesLoaded) return;
+      var arr = mapDocs(snap);
+      serverNoteIds = idSet(arr);
+      state.notes = mergeSnapshot(state.notes, arr, state.pendingDeletes.notes);
+      state.notes.sort(function(a,b){ return b.createdAt - a.createdAt; });
+      notesLoaded = true;
+      saveLocal();
+      render();
+      flushPending();
+    }).catch(function(){});
+    db.collection("settings").doc("note_sections").get().then(function(doc){ applySectionsDoc(doc); }).catch(function(){});
+  }
+  // تطبيق مستند أقسام الكراسة الجاي من السيرفر من غير ما يمسح تغييرات محلية معلّقة
+  function applySectionsDoc(doc){
+    if(!doc.exists){
+      // مفيش مستند على السيرفر: ارفع أقسامنا المحلية لو عندنا نسخة محلية/معلّقة
+      if(state.sectionsDirty || state.sectionsFromLocal) pushSections();
+      return;
+    }
+    var list = normalizeSections((doc.data() || {}).list);
+    if(!list) return;
+    if(state.sectionsDirty){ pushSections(); return; } // تغييراتنا المعلّقة هي اللي هتحدّث السيرفر
+    if(state.sectionsFromLocal){
+      // دمج مرة واحدة: أقسام السيرفر + أي قسم محلي مش موجود هناك (اتعمل والاتصال واقع)
+      var merged = list.slice();
+      state.sections.forEach(function(s){
+        if(!merged.some(function(x){ return x.id === s.id; })) merged.push(s);
+      });
+      state.sections = merged;
+      state.sectionsFromLocal = false;
+      if(merged.length !== list.length){ state.sectionsDirty = true; pushSections(); }
+      saveLocal(); render();
+      return;
+    }
+    state.sections = list;
+    saveLocal();
+    render();
   }
   function subscribeRemote(){
     if(!db) return;
@@ -1254,26 +1363,36 @@ var firebaseConfig = {
     if(unsubNotes){ try{ unsubNotes(); }catch(e){} unsubNotes = null; }
     if(unsubSections){ try{ unsubSections(); }catch(e){} unsubSections = null; }
     // من غير orderBy خالص: الفرز بيتم هنا في الصفحة، فمفيش أي مستند ممكن يختفي من النتائج
+    // والدمج مع الحالة المحلية بيضمن إن أي عنصر لسه مترحّلش مبيتمسحش بوصول الـ snapshot
     unsubTasks = db.collection("tasks").onSnapshot(function(snap){
       var arr = mapDocs(snap);
-      arr.sort(function(a,b){ return a.createdAt - b.createdAt; });
-      state.tasks = arr;
+      serverTaskIds = idSet(arr);
+      state.tasks = mergeSnapshot(state.tasks, arr, null);
+      state.tasks.sort(function(a,b){ return a.createdAt - b.createdAt; });
       markRemoteLoaded();
+      saveLocal();
       render();
+      flushPending();
     }, function(){ onRemoteError(); });
     unsubNotes = db.collection("notes").onSnapshot(function(snap){
       var arr = mapDocs(snap);
-      arr.sort(function(a,b){ return b.createdAt - a.createdAt; });
-      state.notes = arr; render();
-    }, function(){ /* فشل اشتراك الكراسة لوحده ميوقعش المهام */ });
+      serverNoteIds = idSet(arr);
+      state.notes = mergeSnapshot(state.notes, arr, state.pendingDeletes.notes);
+      state.notes.sort(function(a,b){ return b.createdAt - a.createdAt; });
+      notesLoaded = true;
+      saveLocal();
+      render();
+      flushPending();
+    }, function(){ scheduleRetry(); /* فشل اشتراك الكراسة كان بيموت بصمت — دلوقتي بيتعاد الاشتراك تلقائيًا */ });
     // أقسام الكراسة المشتركة: مستند إعدادات واحد بتتزامن منه القائمة لحظيًا على الجهازين
     unsubSections = db.collection("settings").doc("note_sections").onSnapshot(function(doc){
-      if(!doc.exists) return; // لسه محدش عدّل الأقسام — الافتراضية شغالة
-      var list = normalizeSections((doc.data() || {}).list);
-      if(list){ state.sections = list; render(); }
-    }, function(){ /* فشل اشتراك الأقسام لوحده ميوقعش الباقي */ });
+      applySectionsDoc(doc);
+    }, function(){ scheduleRetry(); });
     if(loadWatchdog) clearTimeout(loadWatchdog);
-    loadWatchdog = setTimeout(function(){ if(!remoteLoaded) fetchOnceFallback(); }, 6000);
+    loadWatchdog = setTimeout(function(){
+      if(!remoteLoaded) fetchOnceFallback();
+      if(!notesLoaded) fetchNotesOnce();
+    }, 6000);
   }
   function tryFirebase(){
     if(!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) return false;
@@ -1300,19 +1419,43 @@ var firebaseConfig = {
   function uid(){ return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
   function find(id){ for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i]; return null; }
 
+  // مزامنة مهمة واحدة للسيرفر بكتابة كاملة (آمنة سواء المستند موجود أو لسه) — بتتنادى من flushPending
+  function syncTask(t){
+    if(!db || !t || t._syncing) return;
+    if(!(t._dirty || t._local)) return;
+    if(serverTaskIds[t.id] && !t._dirty){ t._local = false; saveLocal(); return; } // موجودة على السيرفر أصلًا
+    t._syncing = true;
+    db.collection("tasks").doc(t.id).set(taskDoc(t)).then(function(){
+      t._syncing = false; t._dirty = false; t._local = false; saveLocal();
+    }).catch(function(){ t._syncing = false; writeFailToast(); scheduleSyncRetry(); });
+  }
   function updateTask(id, patch){
-    if(db){ db.collection("tasks").doc(id).update(patch).catch(function(){}); }
-    else {
-      var t = find(id); if(!t) return;
-      for(var k in patch) t[k] = patch[k];
-      saveLocal(); render();
+    var t = find(id);
+    if(!t){
+      if(db) db.collection("tasks").doc(id).update(patch).catch(function(){ writeFailToast(); });
+      return;
+    }
+    // تطبيق فوري محليًا الأول: التغيير مبيضيعش حتى لو كتابة السيرفر وقعت
+    for(var k in patch) t[k] = patch[k];
+    saveLocal(); render();
+    if(db){
+      db.collection("tasks").doc(id).update(patch).then(function(){
+        if(t._dirty) syncTask(t); // كان فيه تغيير أقدم معلّق — زامنه بالكامل
+      }).catch(function(){
+        // update بتفشل كمان لو المستند لسه مش على السيرفر (إضافة سابقة وقعت) — علّمها والمزامنة هتكتبها كاملة
+        t._dirty = true; saveLocal(); writeFailToast(); scheduleSyncRetry();
+      });
     }
   }
 
   function addTask(title, date, details, owner){
-    var t = { id: uid(), title: title, date: date || "", details: details || "", owner: owner || state.me, done: false, cheers: 0, createdAt: Date.now() };
-    if(db){ db.collection("tasks").doc(t.id).set(t).catch(function(){}); }
-    else { state.tasks.push(t); saveLocal(); render(); }
+    var t = { id: uid(), title: title, date: date || "", details: details || "", owner: owner || state.me, done: false, cheers: 0, createdAt: Date.now(), _dirty: !!db, _local: !db };
+    state.tasks.push(t); saveLocal(); render();
+    if(db){
+      db.collection("tasks").doc(t.id).set(taskDoc(t)).then(function(){
+        t._dirty = false; saveLocal();
+      }).catch(function(){ writeFailToast(); scheduleSyncRetry(); });
+    }
   }
   function claimTask(id){
     var t = find(id); if(!t || t.owner !== "pool") return;
@@ -1400,10 +1543,19 @@ var firebaseConfig = {
     }
     return "general";
   }
+  function pushSections(){
+    if(!db) return;
+    var seq = ++sectionsSeq;
+    db.collection("settings").doc("note_sections").set({ list: state.sections }).then(function(){
+      if(seq === sectionsSeq){ state.sectionsDirty = false; state.sectionsFromLocal = false; saveLocal(); }
+    }).catch(function(){ writeFailToast(); scheduleSyncRetry(); });
+  }
   function saveSections(){
-    if(db){ db.collection("settings").doc("note_sections").set({ list: state.sections }).catch(function(){}); }
-    else saveLocal();
+    // الأقسام بتتطبّق محليًا الأول وبتتحفظ محليًا دايمًا — وكتابة السيرفر لو وقعت بتفضل معلّقة وبتتعاد
+    if(db) state.sectionsDirty = true;
+    saveLocal();
     render();
+    if(db) pushSections();
   }
   function addSection(name){
     name = (name || "").trim();
@@ -1435,18 +1587,11 @@ var firebaseConfig = {
     state.sections = state.sections.filter(function(x){ return x.id !== id; });
     if(noteCatFilter === id) noteCatFilter = "all";
     confirmDeleteSectionId = null;
-    if(db){
-      if(affected.length){
-        var batch = db.batch();
-        affected.forEach(function(n){ batch.update(db.collection("notes").doc(n.id), { category: "general" }); });
-        batch.commit().catch(function(){});
-      }
-      db.collection("settings").doc("note_sections").set({ list: state.sections }).catch(function(){});
-    } else {
-      affected.forEach(function(n){ n.category = "general"; });
-      saveLocal();
-    }
-    render();
+    // نقل النوتات لـ«عام» بيتم محليًا الأول في كل الأحوال، وكل نوتة متأثرة بتتعلّم
+    // للمزامنة عشان قسمها الجديد يوصل السيرفر حتى لو كتابة اللحظة دي وقعت
+    affected.forEach(function(n){ n.category = "general"; if(db) n._dirty = true; });
+    saveSections();
+    affected.forEach(function(n){ syncNote(n); });
     toast("اتحذف قسم «" + s.name + "» — نوتاته راحت لقسم «عام»");
   }
 
@@ -1515,61 +1660,117 @@ var firebaseConfig = {
       return batch.commit();
     }).catch(function(){});
   }
+  /* مزامنة نوتة واحدة للسيرفر: رفع أجزاء أي مرفق بياناته لسه محلية، وبعدين كتابة
+     مستند النوتة كاملًا. النوتة موجودة محليًا من قبل ما تتنادى — فلو أي خطوة وقعت
+     النوتة مبتضيعش: بتفضل معلّمة وبتتعاد مزامنتها تلقائيًا. */
+  function syncNote(n, cb){
+    if(!db){ if(cb) cb(false); return; }
+    if(!n || n._syncing){ if(cb) cb(true); return; }
+    if(!(n._dirty || n._local)){ if(cb) cb(true); return; }
+    if(serverNoteIds[n.id] && !n._dirty){ n._local = false; saveLocal(); if(cb) cb(true); return; } // موجودة على السيرفر أصلًا
+    n._syncing = true;
+    var jobs = [];
+    (n.attachments || []).forEach(function(a){
+      if(!a.data) return; // اترفع قبل كده
+      var total = Math.max(1, Math.ceil(a.data.length / CHUNK_CHARS));
+      for(var i = 0; i < total; i++) jobs.push({ noteId: n.id, fileId: a.fileId, idx: i, data: a.data.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS) });
+    });
+    var doneCount = 0;
+    if(jobs.length) setUploadProgress(0, jobs.length);
+    var chain = Promise.resolve();
+    jobs.forEach(function(job){
+      chain = chain.then(function(){
+        return db.collection("note_files").add({ noteId: job.noteId, fileId: job.fileId, idx: job.idx, data: job.data })
+          .then(function(){ doneCount++; setUploadProgress(doneCount, jobs.length); });
+      });
+    });
+    chain.then(function(){
+      return db.collection("notes").doc(n.id).set(noteDoc(n));
+    }).then(function(){
+      n._syncing = false; n._dirty = false; n._local = false;
+      (n.attachments || []).forEach(function(a){ fileCache[a.fileId] = a.data || fileCache[a.fileId]; delete a.data; });
+      setUploadProgress(0, 0);
+      saveLocal(); render();
+      if(cb) cb(true);
+    }).catch(function(){
+      n._syncing = false;
+      setUploadProgress(0, 0);
+      saveLocal();
+      writeFailToast();
+      scheduleSyncRetry();
+      if(cb) cb(false);
+    });
+  }
+  /* ترحيل كل المعلّق: مهام/نوتات لسه متوصلتش، حذف معلّق، وأقسام معلّقة.
+     بتتنادى بعد كل snapshot، وبعد رجوع الاتصال، وبمحاولات إعادة مجدولة. */
+  function flushPending(){
+    if(!db) return;
+    if(remoteLoaded) state.tasks.forEach(function(t){ syncTask(t); });
+    if(notesLoaded) state.notes.forEach(function(n){ syncNote(n); });
+    state.pendingDeletes.notes.slice().forEach(function(id){
+      db.collection("notes").doc(id).delete().then(function(){
+        state.pendingDeletes.notes = state.pendingDeletes.notes.filter(function(x){ return x !== id; });
+        saveLocal();
+        cleanupNoteFiles(id);
+      }).catch(function(){});
+    });
+    if(state.sectionsDirty) pushSections();
+  }
   function addNote(text, category, files, onDone){
     var noteId = uid();
-    var atts = files.map(function(f){ return { fileId: uid(), name: f.name, type: f.type, size: dataBytes(f.data) }; });
-    if(db){
-      // رفع الأجزاء أولًا — النوتة نفسها بتتحفظ بعد نجاح كل الأجزاء بس
-      var jobs = [];
-      files.forEach(function(f, fi){
-        var total = Math.max(1, Math.ceil(f.data.length / CHUNK_CHARS));
-        for(var i = 0; i < total; i++) jobs.push({ fileId: atts[fi].fileId, idx: i, data: f.data.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS) });
-      });
-      var doneCount = 0;
-      if(jobs.length) setUploadProgress(0, jobs.length);
-      var chain = Promise.resolve();
-      jobs.forEach(function(job){
-        chain = chain.then(function(){
-          return db.collection("note_files").add({ noteId: noteId, fileId: job.fileId, idx: job.idx, data: job.data })
-            .then(function(){ doneCount++; setUploadProgress(doneCount, jobs.length); });
-        });
-      });
-      chain.then(function(){
-        return db.collection("notes").doc(noteId).set({ heading: "", text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(), attachments: atts });
-      }).then(function(){
-        setUploadProgress(0, 0);
-        files.forEach(function(f, fi){ fileCache[atts[fi].fileId] = f.data; });
-        if(onDone) onDone(true);
-      }).catch(function(){
-        cleanupNoteFiles(noteId);
-        setUploadProgress(0, 0);
-        showNoteError("فشل رفع المرفقات — النوتة لم تُحفظ. تأكد من الاتصال وحاول مرة أخرى.");
-        if(onDone) onDone(false);
-      });
-    } else {
-      var n2 = { id: noteId, heading: "", text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(),
-        attachments: files.map(function(f, fi){ return { fileId: atts[fi].fileId, name: f.name, type: f.type, size: dataBytes(f.data), data: f.data }; }) };
-      state.notes.push(n2); saveLocal(); render();
+    // النوتة بتتولد محليًا الأول وبتتحفظ على الجهاز فورًا — دي نقطة عدم الضياع:
+    // مهما حصل للاتصال بعد كده، النوتة موجودة وهتترحّل للسيرفر تلقائيًا
+    var n = { id: noteId, heading: "", text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(),
+      attachments: files.map(function(f){ return { fileId: uid(), name: f.name, type: f.type, size: dataBytes(f.data), data: f.data }; }),
+      _dirty: !!db, _local: !db };
+    n.attachments.forEach(function(a){ fileCache[a.fileId] = a.data; });
+    state.notes.unshift(n);
+    saveLocal(); render();
+    if(!db){ if(onDone) onDone(true); return; }
+    var finishCalled = false;
+    function finish(ok){
+      if(finishCalled) return; finishCalled = true;
+      if(!ok) writeFailToast(); // النوتة في أمان محليًا وهتتزامن — بنقول للمستخدم بدل ما تختفي بصمت
       if(onDone) onDone(true);
     }
+    // مهلة ناعمة: النوتة محفوظة محليًا على أي حال، فالفورم ميعلّقش مقفول لو ردّ السيرفر اتأخر —
+    // والمزامنة بتكمل في الخلفية وبتوصل لوحدها
+    var softTimer = setTimeout(function(){ finish(true); }, 6000);
+    syncNote(n, function(ok){ clearTimeout(softTimer); finish(ok); });
   }
   function deleteNote(id){
     var n = findNote(id);
     if(!n || n.owner !== state.me) return;
     if(editingNoteId === id){ editingNoteId = null; delete editDrafts[id]; }
+    (n.attachments || []).forEach(function(a){ delete fileCache[a.fileId]; });
+    // الحذف بيتم محليًا فورًا، وبيتسجّل كحذف معلّق لحد ما السيرفر يأكّده —
+    // فالنوتة لا هترجع لوحدها مع أي snapshot، ولا حذفها هيضيع لو الاتصال وقع
+    state.notes = state.notes.filter(function(x){ return x.id !== id; });
+    if(state.pendingDeletes.notes.indexOf(id) === -1) state.pendingDeletes.notes.push(id);
+    saveLocal(); render();
     if(db){
-      db.collection("notes").doc(id).delete().catch(function(){});
-      cleanupNoteFiles(id);
-      (n.attachments || []).forEach(function(a){ delete fileCache[a.fileId]; });
+      db.collection("notes").doc(id).delete().then(function(){
+        state.pendingDeletes.notes = state.pendingDeletes.notes.filter(function(x){ return x !== id; });
+        saveLocal();
+        cleanupNoteFiles(id);
+      }).catch(function(){ writeFailToast(); scheduleSyncRetry(); });
     }
-    else { state.notes = state.notes.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
   }
   function updateNote(id, patch){
-    if(db){ db.collection("notes").doc(id).update(patch).catch(function(){}); }
-    else {
-      var n = findNote(id); if(!n) return;
-      for(var k in patch) n[k] = patch[k];
-      saveLocal(); render();
+    var n = findNote(id);
+    if(!n){
+      if(db) db.collection("notes").doc(id).update(patch).catch(function(){ writeFailToast(); });
+      return;
+    }
+    // تطبيق فوري محليًا الأول: التعديل/التثبيت مبيضيعش حتى لو كتابة السيرفر وقعت
+    for(var k in patch) n[k] = patch[k];
+    saveLocal(); render();
+    if(db){
+      db.collection("notes").doc(id).update(patch).then(function(){
+        if(n._dirty) syncNote(n); // كان فيه تغيير أقدم معلّق — زامنه بالكامل
+      }).catch(function(){
+        n._dirty = true; saveLocal(); writeFailToast(); scheduleSyncRetry();
+      });
     }
   }
   function togglePinNote(id){
@@ -2377,6 +2578,10 @@ var firebaseConfig = {
   }
 
   /* ---------- بدء التشغيل ---------- */
+  // رجوع النت = إعادة اشتراك + ترحيل فوري لأي حاجة معلّقة
+  window.addEventListener("online", function(){
+    if(db){ subscribeRemote(); flushPending(); }
+  });
   loadLocal();
   if(!state.me) state.me = "ahmed";
   render();
