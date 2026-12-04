@@ -479,29 +479,46 @@
      لون مميز لكل قسم، خلفية فاتحة مريحة، ونص غامق بتباين عالي.
      الزر عند الضغط «ينزل» على ظله الصلب. بيحل محل ستايل الأزرار الخشبية. */
   :root{
-    --ink:#191817;
-    --muted:#57534a;
-    --faint:#8a8378;
-    --yellow:#ffd93b;
-    --yellow-soft:#fff3b0;
-    --green:#5fd68a;
-    --green-deep:#22c55e;
-    --mint:#b8ecc8;
-    --pink:#ffb1d6;
-    --pink-soft:#ffd7ea;
-    --lav:#c9b8ff;
-    --sky:#a5dcf5;
-    --peach:#ffb27a;
-    --orange-deep:#ff7a1a;
-    --coral:#ff7a66;
+    --ink:#1d1a16;
+    --muted:#5a5348;
+    --faint:#8a8072;
+    --yellow:#ffcf2e;
+    --yellow-hover:#f5b800;
+    --yellow-soft:#ffec99;
+    --green:#54d68a;
+    --green-hover:#3ac571;
+    --green-deep:#17a74b;
+    --mint:#b0ebc5;
+    --pink:#ffa3c8;
+    --pink-hover:#ff85b4;
+    --pink-soft:#ffd0e2;
+    --lav:#bdafff;
+    --lav-hover:#a892ff;
+    --lav-soft:#ddd3ff;
+    --sky:#63c7f2;
+    --sky-hover:#3fb3ea;
+    --sky-soft:#bfe9fb;
+    --peach:#ffa25f;
+    --peach-hover:#ff8c3b;
+    --peach-soft:#ffd9b3;
+    --orange-deep:#f96d00;
+    --coral:#ff6f61;
+    --coral-hover:#f95545;
     --danger:#b3261a;
+    --c-mine:var(--yellow);
+    --c-pool:var(--peach);
+    --c-cal:var(--sky);
+    --c-dash:var(--lav);
+    --c-notes:var(--pink);
+    --c-ahmed:var(--green);
+    --c-youssef:var(--peach);
     --bd:2.5px solid var(--ink);
     --bd2:2px solid var(--ink);
     --sh:6px 6px 0 var(--ink);
     --sh-sm:4px 4px 0 var(--ink);
     --sh-xs:3px 3px 0 var(--ink);
   }
-  body{background:#f6f2e9}
+  body{background:#fff6e6}
   ::selection{background:var(--yellow)}
 
   /* ===== الهيدر ===== */
@@ -510,7 +527,7 @@
     border:var(--bd); border-radius:22px; box-shadow:var(--sh);
   }
   .site-head h1{color:var(--ink)}
-  .site-head h1 .accent{color:#f06423}
+  .site-head h1 .accent{color:var(--orange-deep)}
   .head-row2{border-top:var(--bd2)}
   .mode-tag{color:var(--muted)}
   .mode-tag i{background:var(--green-deep); border:1.5px solid var(--ink); width:10px; height:10px}
@@ -543,12 +560,29 @@
   .tab[data-view="calendar"].active{background:var(--sky)}
   .tab[data-view="dash"].active{background:var(--lav)}
   .tab[data-view="notes"].active{background:var(--pink)}
+  .tab[data-view="mine"].active:hover{background:var(--yellow-hover)}
+  .tab[data-view="pool"].active:hover{background:var(--peach-hover)}
+  .tab[data-view="calendar"].active:hover{background:var(--sky-hover)}
+  .tab[data-view="dash"].active:hover{background:var(--lav-hover)}
+  .tab[data-view="notes"].active:hover{background:var(--pink-hover)}
   .tab{color:var(--ink)}
-  .tab .n{background:#f1ead9; border:var(--bd2); color:var(--ink); padding:0 8px}
+  .tab .n{background:#fdf3d7; border:var(--bd2); color:var(--ink); padding:0 8px}
   .tab.active .n{background:#fff; color:var(--ink)}
   .who-btn.sel-ahmed{background:var(--green); color:var(--ink)}
+  .who-btn.sel-ahmed:hover{background:var(--green-hover)}
   .who-btn.sel-youssef{background:var(--peach); color:var(--ink)}
-  .fchip.active{background:var(--yellow); color:var(--ink)}
+  .who-btn.sel-youssef:hover{background:var(--peach-hover)}
+  .fchip.active{background:var(--pink); color:var(--ink)}
+  .fchip.active:hover{background:var(--pink-hover)}
+
+  /* إصلاح تباين التبويب النشط: القاعدة القديمة .tab.active كانت تفرض نصًا أبيض
+     (#eafaf3) بخصوصية أعلى من قاعدة .tab{color:var(--ink)}، فكان النص والأيقونة
+     يظهران بالأبيض على خلفيات فاتحة (الأصفر خصوصًا). هذه القاعدة بخصوصية أعلى
+     (.tabs .tab.active) وبعد كل القواعد القديمة، فتفرض لون الحبر الغامق على
+     النص وأيقونة SVG (ترث currentColor) وشارة العدد في كل التبويبات الخمسة. */
+  .tabs .tab.active{color:var(--ink)}
+  .tabs .tab.active svg{color:var(--ink)}
+  .tabs .tab.active .n{background:#fff; color:var(--ink)}
 
   /* ===== أزرار الأفعال الرئيسية ===== */
   .btn-add, .fab{
@@ -556,32 +590,43 @@
     box-shadow:5px 5px 0 var(--ink); text-shadow:none; animation:none;
     transition:transform .12s ease, box-shadow .12s ease;
   }
-  .btn-add:hover, .fab:hover{background:var(--yellow); transform:translate(-1px,-1px); box-shadow:6px 6px 0 var(--ink)}
-  .btn-add:active, .fab:active{background:var(--yellow); transform:translate(3px,3px); box-shadow:2px 2px 0 var(--ink)}
-  .claim, .btn-save-note{
-    background:var(--green); border:var(--bd); color:var(--ink);
+  .btn-add:hover, .fab:hover{background:var(--yellow-hover); transform:translate(-1px,-1px); box-shadow:6px 6px 0 var(--ink)}
+  .btn-add:active, .fab:active{background:var(--yellow-hover); transform:translate(3px,3px); box-shadow:2px 2px 0 var(--ink)}
+  #secPool .btn-add{background:var(--peach)}
+  #secPool .btn-add:hover, #secPool .btn-add:active{background:var(--peach-hover)}
+  #secNotes .btn-add{background:var(--pink)}
+  #secNotes .btn-add:hover, #secNotes .btn-add:active{background:var(--pink-hover)}
+  .claim{
+    background:var(--peach); border:var(--bd); color:var(--ink);
     box-shadow:var(--sh-sm); text-shadow:none;
-    transition:transform .12s ease, box-shadow .12s ease;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
   }
-  .claim:hover, .btn-save-note:hover{background:var(--green); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
-  .claim:active, .btn-save-note:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .claim:hover{background:var(--peach-hover); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .claim:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .btn-save-note{
+    background:var(--pink); border:var(--bd); color:var(--ink);
+    box-shadow:var(--sh-sm); text-shadow:none;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .btn-save-note:hover{background:var(--pink-hover); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-save-note:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
   .btn-retry{
-    background:var(--yellow); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
-    transition:transform .12s ease, box-shadow .12s ease;
+    background:var(--peach); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
   }
-  .btn-retry:hover{background:var(--yellow); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-retry:hover{background:var(--peach-hover); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
   .btn-retry:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
   .btn-add-sec{
-    background:var(--sky); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
-    transition:transform .12s ease, box-shadow .12s ease;
+    background:var(--pink); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
   }
-  .btn-add-sec:hover{background:var(--sky); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-add-sec:hover{background:var(--pink-hover); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
   .btn-add-sec:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
   .btn-attach{
-    background:var(--lav); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
-    transition:transform .12s ease, box-shadow .12s ease;
+    background:var(--pink-soft); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
   }
-  .btn-attach:hover{background:var(--lav); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-attach:hover{background:var(--pink); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
   .btn-attach:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
   .att-open{
     background:var(--ink); border:var(--bd); color:#fff; box-shadow:var(--sh-xs);
@@ -592,7 +637,7 @@
   .mini-btn.danger{
     background:var(--coral); border:var(--bd2); color:var(--ink); box-shadow:var(--sh-xs); text-shadow:none;
   }
-  .mini-btn.danger:hover{background:var(--coral); transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink)}
+  .mini-btn.danger:hover{background:var(--coral-hover); transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink)}
   .mini-btn.danger:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
 
   /* أزرار الأيقونات الصغيرة على البطاقات */
@@ -620,8 +665,11 @@
   .card h3.card-title{color:var(--ink)}
   .card p.hint{color:var(--muted)}
   .count-pill{background:var(--yellow); border:var(--bd2); color:var(--ink)}
+  #secPool .count-pill{background:var(--peach)}
+  #secCalendar .count-pill{background:var(--sky)}
+  #secNotes .count-pill{background:var(--pink)}
   .count-pill-sm{background:var(--peach); border:var(--bd2); color:var(--ink)}
-  .count-pill-sm.mint{background:var(--mint); color:var(--ink)}
+  .count-pill-sm.mint{background:var(--green); color:var(--ink)}
   .celebrate{
     background:var(--mint); border:var(--bd); border-radius:22px; box-shadow:var(--sh-sm); color:var(--ink);
   }
@@ -629,12 +677,12 @@
   /* العدّادات: لون مسطح مختلف لكل عدّاد */
   .counter{border:var(--bd); border-radius:20px; box-shadow:var(--sh-sm); transition:transform .15s ease, box-shadow .15s ease}
   .counter:hover{box-shadow:5px 5px 0 var(--ink)}
-  .counter:nth-child(1){background:var(--sky)}
-  .counter:nth-child(2){background:var(--mint)}
+  .counter:nth-child(1){background:var(--yellow)}
+  .counter:nth-child(2){background:var(--green)}
   .counter:nth-child(3){background:var(--lav)}
   .counter:nth-child(4){background:var(--peach)}
   .counter b{color:var(--ink)}
-  .counter span{color:#3d3a34}
+  .counter span{color:#3d382f}
   .counter.orange b{color:var(--ink)}
 
   /* ===== الحقول ===== */
@@ -652,7 +700,7 @@
   }
   .task:hover{transform:translate(-1px,-1px); box-shadow:var(--sh-sm)}
   .task.done{background:var(--mint); border-color:var(--ink); opacity:1}
-  .task-num{background:var(--ink); border:var(--bd2); color:#fff}
+  .task-num{background:var(--yellow); border:var(--bd2); color:var(--ink)}
   .task.done .task-num{background:#fff; color:var(--ink)}
   .task-num.pool-num{background:var(--peach); color:var(--ink)}
   .check{border:var(--bd); background:#fff; color:transparent; box-shadow:2px 2px 0 var(--ink)}
@@ -663,21 +711,22 @@
   .task.done .task-title{color:var(--muted)}
   .task-meta{color:var(--faint)}
   .task-meta .late{color:var(--danger)}
-  .task-meta .date-chip{background:#f1ead9; border:var(--bd2); color:var(--ink)}
+  .task-meta .date-chip{background:#fdf3d7; border:var(--bd2); color:var(--ink)}
   .cheers-n{color:var(--ink)}
   .task-details{background:var(--yellow-soft); border:var(--bd2); border-radius:14px}
   .task-details p{color:#3d3a34}
-  .details-toggle, .note-more{color:#d9480f; text-decoration:underline; text-underline-offset:3px}
+  .details-toggle, .note-more{color:#c24e02; text-decoration:underline; text-underline-offset:3px}
   .empty{border:2.5px dashed var(--ink); background:#fff; color:var(--muted); border-radius:18px}
 
   /* ملخص وحالة المخزن */
-  .pool-summary{background:var(--sky); border:var(--bd2); border-radius:14px; color:var(--ink)}
-  .pool-status{background:var(--yellow-soft); border:var(--bd); border-radius:16px; color:var(--ink); box-shadow:var(--sh-xs)}
+  .pool-summary{background:var(--peach-soft); border:var(--bd2); border-radius:14px; color:var(--ink)}
+  .pool-status{background:var(--peach-soft); border:var(--bd); border-radius:16px; color:var(--ink); box-shadow:var(--sh-xs)}
   .pool-status.warn{background:#ffd9d2; border-color:var(--ink)}
 
   /* عناوين المجموعات */
   .group-head{color:var(--ink)}
-  .group-head .g-count{background:#fff; border:var(--bd2); color:var(--ink)}
+  .group-head .g-count{background:var(--yellow-soft); border:var(--bd2); color:var(--ink)}
+  #secPool .group-head .g-count{background:var(--peach-soft)}
   .group-head.done-g{color:var(--faint)}
   .group-head::after{background:var(--ink); height:2px}
 
@@ -691,7 +740,7 @@
   .note-head .who-dot{border:var(--bd2); color:var(--ink)}
   .person-head h3{color:var(--ink)}
   .person-head small{color:var(--muted)}
-  .me-tag{background:var(--yellow); border:var(--bd2); color:var(--ink)}
+  .me-tag{background:var(--lav); border:var(--bd2); color:var(--ink)}
   .big-pct{color:var(--ink)}
   .pct-note{color:var(--muted)}
   .stat b{color:var(--ink)}
@@ -701,7 +750,7 @@
   .bar.amber i{background:var(--orange-deep)}
 
   /* ===== الكراسة ===== */
-  .notes-summary{background:var(--pink-soft); border:var(--bd2); border-radius:14px; color:var(--ink)}
+  .notes-summary{background:var(--pink); border:var(--bd2); border-radius:14px; color:var(--ink)}
   .notes-search svg{color:var(--ink)}
   .chip-row .chip-label{color:var(--muted)}
   .note{
@@ -725,8 +774,8 @@
   .cat-badge{border:var(--bd2); color:var(--ink)}
   .cat-badge.cat-uni{background:var(--sky); color:var(--ink)}
   .cat-badge.cat-grad{background:var(--peach); color:var(--ink)}
-  .cat-badge.cat-general{background:#f1ead9; color:var(--ink)}
-  .cat-badge.cat-custom{background:var(--mint); color:var(--ink)}
+  .cat-badge.cat-general{background:#fdf3d7; color:var(--ink)}
+  .cat-badge.cat-custom{background:var(--lav-soft); color:var(--ink)}
   .pin-badge{background:var(--yellow); border:var(--bd2); color:var(--ink)}
   .sec-panel{border:2.5px dashed var(--ink); background:#fff; border-radius:16px}
   .sec-row{background:#fdfcf8; border:var(--bd2); border-radius:12px}
@@ -762,11 +811,11 @@
   .cal-day .dnum{color:var(--ink)}
   .cal-day.today{background:var(--yellow-soft); border-color:var(--ink)}
   .cal-day.today .dnum{color:var(--ink)}
-  .cal-day.selected{background:var(--mint); border-color:var(--ink); box-shadow:var(--sh-sm)}
+  .cal-day.selected{background:var(--sky-soft); border-color:var(--ink); box-shadow:var(--sh-sm)}
   .cal-dots i{border:1.5px solid var(--ink)}
   .cal-dots i.a{background:var(--green-deep)}
   .cal-dots i.y{background:var(--orange-deep)}
-  .cal-dots i.p{background:var(--lav)}
+  .cal-dots i.p{background:var(--peach)}
   .cal-title{color:var(--muted)}
   .cal-day-list-title{color:var(--ink)}
 
@@ -775,8 +824,63 @@
   .user-card small{color:var(--muted)}
   .toast{
     background:var(--ink); border:var(--bd); color:#fff;
-    box-shadow:5px 5px 0 var(--yellow);
+    box-shadow:5px 5px 0 var(--yellow-hover);
   }
+
+  /* ===== زر «تم» — الإجراء الأساسي في بطاقة المهمة: بيعلّمها كمكتملة،
+     والضغط عليه تاني بيلغي الإكمال. بيحل محل زر الحذف في المهام. ===== */
+  .btn-done{
+    flex:none; display:inline-flex; align-items:center; gap:7px;
+    background:linear-gradient(180deg,#74e5a4,var(--green)); border:var(--bd); color:var(--ink);
+    border-radius:999px; padding:8px 26px; font-size:16.5px; font-weight:700; min-height:46px;
+    box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .btn-done svg{width:18px; height:18px; flex:none}
+  .btn-done:hover{background:linear-gradient(180deg,#5ed691,var(--green-hover)); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-done:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .btn-done.on{background:var(--green-deep); color:#fff}
+  .btn-done.on:hover{background:#128a3e}
+  .task-actions{align-items:center}
+
+  /* ===== لمسات جمالية أخيرة: تدرجات خفيفة متناسقة مع النيوبروتاليزم،
+     شريط لوني أعلى كل بطاقة بلون قسمها، وتظليل ناعم تحت عناوين الأقسام ===== */
+  body{
+    background:
+      radial-gradient(640px 300px at 88% -60px, rgba(255,207,46,.20), rgba(255,207,46,0) 62%),
+      radial-gradient(720px 340px at 4% -40px, rgba(99,199,242,.16), rgba(99,199,242,0) 62%),
+      radial-gradient(900px 460px at 50% 112%, rgba(255,163,200,.14), rgba(255,163,200,0) 62%),
+      linear-gradient(180deg,#fff8e9,#fff3da);
+  }
+  .site-head{background:linear-gradient(180deg,#ffffff,#fffdf3)}
+  section.panel{margin-top:28px}
+  .task-list{gap:14px}
+  .card{padding:22px; background:linear-gradient(180deg,#ffffff,#fffefa)}
+  #secMine .card{box-shadow:var(--sh), inset 0 6px 0 var(--yellow)}
+  #secPool .card{box-shadow:var(--sh), inset 0 6px 0 var(--peach)}
+  #secCalendar .card{box-shadow:var(--sh), inset 0 6px 0 var(--sky)}
+  #secNotes .card{box-shadow:var(--sh), inset 0 6px 0 var(--pink)}
+  .person{box-shadow:var(--sh), inset 0 6px 0 var(--lav)}
+  #secMine .sec-head h2{box-shadow:inset 0 -9px 0 var(--yellow-soft)}
+  #secPool .sec-head h2{box-shadow:inset 0 -9px 0 var(--peach-soft)}
+  #secCalendar .sec-head h2{box-shadow:inset 0 -9px 0 var(--sky-soft)}
+  #secDash .sec-head h2{box-shadow:inset 0 -9px 0 var(--lav-soft)}
+  #secNotes .sec-head h2{box-shadow:inset 0 -9px 0 var(--pink-soft)}
+  .btn-add, .fab{background:linear-gradient(180deg,#ffdb57,var(--yellow))}
+  .btn-add:hover, .fab:hover{background:linear-gradient(180deg,#ffd22e,var(--yellow-hover))}
+  #secPool .btn-add{background:linear-gradient(180deg,#ffb37e,var(--peach))}
+  #secPool .btn-add:hover{background:linear-gradient(180deg,#ffa26b,var(--peach-hover))}
+  #secNotes .btn-add{background:linear-gradient(180deg,#ffb9d6,var(--pink))}
+  #secNotes .btn-add:hover{background:linear-gradient(180deg,#ffa3c8,var(--pink-hover))}
+  .claim{background:linear-gradient(180deg,#ffb37e,var(--peach))}
+  .claim:hover{background:linear-gradient(180deg,#ffa26b,var(--peach-hover))}
+  .btn-save-note{background:linear-gradient(180deg,#ffb9d6,var(--pink))}
+  .btn-save-note:hover{background:linear-gradient(180deg,#ffa3c8,var(--pink-hover))}
+  .counter:nth-child(1){background:linear-gradient(180deg,#ffdb57,var(--yellow))}
+  .counter:nth-child(2){background:linear-gradient(180deg,#74e5a4,var(--green))}
+  .counter:nth-child(3){background:linear-gradient(180deg,#cec2ff,var(--lav))}
+  .counter:nth-child(4){background:linear-gradient(180deg,#ffb37e,var(--peach))}
+  button:focus-visible{outline:3px solid var(--sky-hover); outline-offset:2px}
 
   @media (max-width:640px){
     .wrap{padding:18px 12px 36px}
@@ -860,13 +964,13 @@
     <div class="card" id="colAhmed">
       <h3 class="card-title"><span class="who-dot ahmed">أ</span>مهام أحمد <span class="count-pill-sm mint" id="countAhmedPill">0</span> <span class="sub" data-owner-note="ahmed" style="font-size:12.5px;color:var(--faint);font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:400"></span></h3>
       <ul class="task-list" id="listAhmed"></ul>
-      <div class="empty" id="emptyAhmed" hidden>لا توجد مهام بعد.</div>
+      <div class="empty" id="emptyAhmed" hidden>مفيش مهام هنا لسه.</div>
     </div>
 
     <div class="card" id="colYoussef">
       <h3 class="card-title"><span class="who-dot youssef">ي</span>مهام يوسف <span class="count-pill-sm" id="countYoussefPill">0</span> <span class="sub" data-owner-note="youssef" style="font-size:12.5px;color:var(--faint);font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:400"></span></h3>
       <ul class="task-list" id="listYoussef"></ul>
-      <div class="empty" id="emptyYoussef" hidden>لا توجد مهام بعد.</div>
+      <div class="empty" id="emptyYoussef" hidden>مفيش مهام هنا لسه.</div>
     </div>
   </section>
 
@@ -960,7 +1064,7 @@
     <div class="sec-head"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11z"/><path d="M8.5 3.5v17"/><path d="M4.5 7.5h2.5M4.5 12h2.5M4.5 16.5h2.5"/></svg> الكراسة المشتركة</h2><span class="sub">نوتس بتظهر عندكم انتوا الاتنين لحظيًا — المثبتة الأول، وبعدها الأحدث</span><span class="count-pill" id="notesCountPill">0 نوتة</span></div>
     <div class="card">
       <h3 class="card-title" id="noteTitle">اكتب نوتة جديدة</h3>
-      <p class="hint">النوتة بتتنشر باسمك وبتوصل لصاحبك على طول — وبعد النشر تقدر تعدّلها أو تثبّتها من أزرارها، وهو كمان يقدر يكتب لك هنا.</p>
+      <p class="hint">النوتة بتتنشر باسمك وبتوصل لصاحبك على طول — وبعد النشر تقدر تعدّلها أو تثبّتها من أزرارها.</p>
       <form class="add-form" id="noteForm">
         <textarea id="noteText" placeholder="اكتب النوتة هنا…" maxlength="3000" rows="5"></textarea>
         <div class="row note-cat-row">
@@ -1218,10 +1322,11 @@ var firebaseConfig = {
     updateTask(id, { date: date || "" });
     if(date){ state.selDay = date; var p = date.split("-"); state.calY = +p[0]; state.calM = +p[1]-1; }
   }
-  function deleteTask(id){
-    var t = find(id); if(!t || (t.owner !== state.me && t.owner !== "pool")) return;
-    if(db){ db.collection("tasks").doc(id).delete().catch(function(){}); }
-    else { state.tasks = state.tasks.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
+  // زر «تم» لمهام المخزن: أي حد يقدر يعلّم مهمة مخزن كمكتملة أو يلغي إكمالها
+  function togglePoolTask(id){
+    var t = find(id); if(!t || t.owner !== "pool") return;
+    if(!t.done) playSuccess(); else playSoft();
+    updateTask(id, { done: !t.done });
   }
   function cheerTask(id){
     var t = find(id); if(!t || t.owner === state.me || t.owner === "pool") return;
@@ -1630,7 +1735,7 @@ var firebaseConfig = {
     for(var i=0;i<3;i++){
       var fromBottom = 2 - i;
       var frac = Math.max(0, Math.min(1, filled - fromBottom));
-      var base = amber ? "255,122,26" : "34,197,94";
+      var base = amber ? "249,109,0" : "23,167,75";
       var fill = frac <= 0 ? "#e9e4d6" : "rgba(" + base + "," + (0.3 + 0.7*frac) + ")";
       html += '<polygon points="' + layers[i] + '" fill="' + fill + '" stroke="#191817" stroke-width="2" stroke-linejoin="round"/>';
     }
@@ -1664,14 +1769,12 @@ var firebaseConfig = {
     var actions = "";
     if(mine){
       actions = '<div class="task-actions">' +
-        '<button class="icon-btn ret" data-return="' + t.id + '" aria-label="إرجاع للمخزن المشترك" title="إرجاع للمخزن المشترك">' + RET_SVG + '</button>' +
-        '<button class="icon-btn del" data-del="' + t.id + '" aria-label="حذف المهمة" title="حذف">' + DEL_SVG + '</button></div>';
+        '<button class="btn-done' + (t.done ? " on" : "") + '" data-toggle="' + t.id + '" aria-label="' + (t.done ? "إلغاء إكمال المهمة" : "تعليم المهمة كمكتملة") + '" title="' + (t.done ? "اضغط لإلغاء الإكمال" : "تم — خلّصت المهمة دي") + '">' + (t.done ? CHECK_SVG : "") + 'تم</button>' +
+        '<button class="icon-btn ret" data-return="' + t.id + '" aria-label="إرجاع للمخزن المشترك" title="إرجاع للمخزن المشترك">' + RET_SVG + '</button></div>';
     } else if(t.owner !== "pool"){
       actions = '<button class="cheer" data-cheer="' + t.id + '">شجّع</button>';
     }
-    var checkBtn = mine
-      ? '<button class="check" data-toggle="' + t.id + '" aria-label="تعليم كمكتملة">' + CHECK_SVG + '</button>'
-      : '<span class="check static" aria-hidden="true">' + CHECK_SVG + '</span>';
+    var checkBtn = '<span class="check static" aria-hidden="true">' + CHECK_SVG + '</span>';
     var dateRow = mine
       ? '<div class="task-date-row"><label for="date-' + t.id + '">تاريخ المهمة:</label>' +
         '<input type="date" id="date-' + t.id + '" data-date-for="' + t.id + '" value="' + esc(t.date || "") + '"></div>'
@@ -1687,13 +1790,13 @@ var firebaseConfig = {
   function poolTaskHTML(t){
     var meta = "";
     if(t.date) meta = '<span class="date-chip ' + (isLate(t) ? "late" : "") + '">' + (isLate(t) ? "متأخرة — " : "") + fmtDate(t.date) + '</span>';
-    return '<li class="task"><div class="task-top">' + numBadge(t, true) +
+    return '<li class="task' + (t.done ? " done" : "") + '"><div class="task-top">' + numBadge(t, true) +
       '<div class="task-body"><div class="task-title">' + esc(t.title) + '</div>' +
       (meta ? '<div class="task-meta">' + meta + '</div>' : "") + '</div>' +
       '<div class="claim-row">' +
       '<input type="date" data-pool-date="' + t.id + '" value="' + esc(t.date || "") + '" aria-label="تاريخ المهمة عند السحب (اختياري)" title="حدّد تاريخها قبل ما تسحبها (اختياري)">' +
       '<button class="claim" data-claim="' + t.id + '">' + PULL_SVG + 'اسحبها عندي</button>' +
-      '<button class="icon-btn del" data-del="' + t.id + '" aria-label="حذف من المخزن" title="حذف من المخزن">' + DEL_SVG + '</button>' +
+      '<button class="btn-done' + (t.done ? " on" : "") + '" data-toggle-pool="' + t.id + '" aria-label="' + (t.done ? "إلغاء إكمال المهمة" : "تعليم المهمة كمكتملة") + '" title="' + (t.done ? "اضغط لإلغاء الإكمال" : "تم — خلّصت المهمة دي") + '">' + (t.done ? CHECK_SVG : "") + 'تم</button>' +
       '</div></div>' + detailsHTML(t) + '</li>';
   }
 
@@ -1717,16 +1820,19 @@ var firebaseConfig = {
     var html = "";
     groups.forEach(function(label){
       html += '<li class="group-head">' + esc(label) + ' <span class="g-count num">' + byLabel[label].length + '</span></li>';
-      html += byLabel[label].map(poolTaskHTML).join("");
+      // داخل كل مجموعة: اللي لسه شغّالة الأول، والمنجزة بـ«تم» في الآخر
+      var items = byLabel[label].slice().sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+      html += items.map(poolTaskHTML).join("");
     });
     document.getElementById("listPool").innerHTML = html;
 
-    // ملخص واضح فوق القائمة: كام مهمة وكام مجموعة
+    // ملخص واضح فوق القائمة: كام مهمة وكام مجموعة وكام منجزة
     var sumEl = document.getElementById("poolSummary");
     if(sumEl){
       sumEl.hidden = list.length === 0;
+      var doneN = list.filter(function(t){ return t.done; }).length;
       sumEl.textContent = list.length
-        ? "المخزن فيه " + list.length + " مهمة جاهزة للسحب، متقسمة على " + groups.length + (groups.length === 1 ? " مجموعة" : " مجموعات") + " — ومرتبة برقم المهمة من الأصغر للأكبر."
+        ? "في المخزن " + list.length + " مهمة على " + groups.length + (groups.length === 1 ? " مجموعة" : " مجموعات") + "، مرتبة برقم المهمة — " + (list.length - doneN) + " جاهزة للسحب" + (doneN ? " و" + doneN + " منجزة" : "") + "."
         : "";
     }
     // حالة الاتصال: المخزن ميبانش «فاضي» وهو لسه بيحمّل أو الاتصال واقع —
@@ -2183,6 +2289,8 @@ var firebaseConfig = {
     if(cl){ claimTask(cl.getAttribute("data-claim")); return; }
     var tg = e.target.closest("[data-toggle]");
     if(tg){ toggleTask(tg.getAttribute("data-toggle")); return; }
+    var tp = e.target.closest("[data-toggle-pool]");
+    if(tp){ togglePoolTask(tp.getAttribute("data-toggle-pool")); return; }
     var rt = e.target.closest("[data-return]");
     if(rt){ returnTask(rt.getAttribute("data-return")); return; }
     var pn = e.target.closest("[data-pin-note]");
@@ -2216,8 +2324,6 @@ var firebaseConfig = {
       else { confirmDeleteSectionId = did2; renderNotes(); } return; }
     var dn = e.target.closest("[data-del-note]");
     if(dn){ deleteNote(dn.getAttribute("data-del-note")); toast("اتحذفت النوتة"); return; }
-    var dl = e.target.closest("[data-del]");
-    if(dl){ deleteTask(dl.getAttribute("data-del")); toast("اتحذفت المهمة"); return; }
     var op = e.target.closest("[data-open-file]");
     if(op){ openAttachment(op.getAttribute("data-open-file")); return; }
     var rp = e.target.closest("[data-remove-pending]");
