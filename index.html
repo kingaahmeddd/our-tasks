@@ -219,6 +219,19 @@
   }
   .cheer:active{transform:scale(.96)}
   .cheers-n{font-size:12px; color:var(--green); white-space:nowrap}
+  .icon-btn.ret:hover{color:#ffe1a1; border-color:rgba(245,185,63,.4); background:rgba(245,185,63,.08)}
+
+  /* Pool (shared unassigned tasks) */
+  .pool{margin-top:16px; background:var(--glass); border:1px dashed rgba(64,255,150,.35); border-radius:18px; padding:16px}
+  .pool h3{margin:0 0 4px; font-size:16.5px}
+  .pool h3 .sub{font-size:12px; color:var(--faint); font-weight:400}
+  .pool > p{margin:0 0 12px; color:var(--muted); font-size:13px}
+  .claim{
+    flex:none; border:0; background:linear-gradient(140deg,#3ce68a,#14b862); color:#03150a;
+    border-radius:999px; padding:6px 16px; font-size:13.5px; font-weight:700; min-height:40px;
+    box-shadow:0 4px 16px rgba(30,220,120,.25);
+  }
+  .claim:active{transform:scale(.96)}
   .empty{color:var(--faint); font-size:13.5px; text-align:center; padding:20px 8px; border:1px dashed rgba(255,255,255,.13); border-radius:13px; margin-top:14px}
 
   /* Current user card (bottom, like reference) */
@@ -278,6 +291,9 @@
     <button class="rail-btn" data-view="partner" title="مهام صاحبي" aria-label="مهام صاحبي">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m9 15 2 2 4-4"/></svg>
     </button>
+    <button class="rail-btn" data-view="pool" title="مهام متاحة للسحب" aria-label="مهام متاحة للسحب">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 9a2 2 0 0 1-2 1.7h-11A2 2 0 0 1 4.5 18L3 9z"/><path d="M3 9l2-5h14l2 5"/><path d="M9.5 13.5h5"/></svg>
+    </button>
     <button class="rail-btn" data-view="dash" title="لوحة المقارنة" aria-label="لوحة المقارنة">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2z"/><path d="M12 9v5"/><path d="M8.5 20 12 14l3.5 6"/></svg>
     </button>
@@ -324,6 +340,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.4a3.5 3.5 0 0 1 0 5.9M18.6 15.6c1.1.8 1.8 2.2 2 4.4"/></svg>
         مهام صاحبي
         <span class="count num" id="countPartner">0</span>
+      </button>
+      <button class="menu-item" data-view="pool">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 9a2 2 0 0 1-2 1.7h-11A2 2 0 0 1 4.5 18L3 9z"/><path d="M3 9l2-5h14l2 5"/><path d="M9.5 13.5h5"/></svg>
+        مهام متاحة للسحب
+        <span class="count num" id="countPool">0</span>
       </button>
       <button class="menu-item" data-view="dash">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
@@ -390,6 +411,19 @@
         <input type="date" id="taskDate" aria-label="يوم المهمة (اختياري)">
         <button type="submit" class="btn-add">+ إضافة</button>
       </form>
+    </section>
+
+    <!-- Shared pool: unassigned tasks anyone can claim -->
+    <section class="pool" id="poolSection" aria-label="مهام متاحة للسحب">
+      <h3>مهام متاحة للسحب <span class="sub">— مخزن مشترك، لسه متسندتش لحد</span></h3>
+      <p>أي حد فيكم يقدر يضيف مهمة هنا، واللي يسحبها بتبقى باسمه وتظهر في قائمته — وتقدر ترجع أي مهمة من مهامك للمخزن من زرار الإرجاع جنبها.</p>
+      <form class="add-row" id="poolForm">
+        <input type="text" id="poolTitle" placeholder="مهمة جديدة للمخزن المشترك…" maxlength="120" required>
+        <input type="date" id="poolDate" aria-label="يوم المهمة (اختياري)">
+        <button type="submit" class="btn-add">+ للمخزن</button>
+      </form>
+      <ul class="task-list" id="listPool"></ul>
+      <div class="empty" id="emptyPool" hidden>المخزن فاضي — مفيش مهام متاحة للسحب دلوقتي.</div>
     </section>
 
     <!-- Task columns -->
@@ -488,10 +522,22 @@ var firebaseConfig = {
   /* ---------- عمليات المهام ---------- */
   function uid(){ return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
-  function addTask(title, date){
-    var t = { id: uid(), title: title, date: date || "", owner: state.me, done: false, cheers: 0, createdAt: Date.now() };
+  function addTask(title, date, owner){
+    var t = { id: uid(), title: title, date: date || "", owner: owner || state.me, done: false, cheers: 0, createdAt: Date.now() };
     if(remoteMode && db){ db.collection("tasks").doc(t.id).set(t).catch(function(){}); }
     else { state.tasks.push(t); saveLocal(); render(); }
+  }
+  function claimTask(id){
+    var t = find(id); if(!t || t.owner !== "pool") return;
+    if(remoteMode && db){ db.collection("tasks").doc(id).update({ owner: state.me }).catch(function(){}); }
+    else { t.owner = state.me; saveLocal(); render(); }
+    toast("سحبت المهمة عندك يا " + PEOPLE[state.me].name);
+  }
+  function returnTask(id){
+    var t = find(id); if(!t || t.owner !== state.me) return;
+    if(remoteMode && db){ db.collection("tasks").doc(id).update({ owner: "pool", done: false }).catch(function(){}); }
+    else { t.owner = "pool"; t.done = false; saveLocal(); render(); }
+    toast("رجعت المهمة للمخزن المشترك");
   }
   function toggleTask(id){
     var t = find(id); if(!t || t.owner !== state.me) return;
@@ -499,7 +545,7 @@ var firebaseConfig = {
     else { t.done = !t.done; saveLocal(); render(); }
   }
   function deleteTask(id){
-    var t = find(id); if(!t || t.owner !== state.me) return;
+    var t = find(id); if(!t || (t.owner !== state.me && t.owner !== "pool")) return;
     if(remoteMode && db){ db.collection("tasks").doc(id).delete().catch(function(){}); }
     else { state.tasks = state.tasks.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
   }
@@ -559,7 +605,9 @@ var firebaseConfig = {
     var cheers = t.cheers ? '<span class="cheers-n">تشجيع × ' + t.cheers + '</span>' : "";
     var right = "";
     if(mine){
-      right = '<button class="icon-btn del" data-del="' + t.id + '" aria-label="حذف المهمة" title="حذف">' +
+      right = '<button class="icon-btn ret" data-return="' + t.id + '" aria-label="إرجاع للمخزن المشترك" title="إرجاع للمخزن المشترك">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>' +
+        '<button class="icon-btn del" data-del="' + t.id + '" aria-label="حذف المهمة" title="حذف">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button>';
     } else {
       right = '<button class="cheer" data-cheer="' + t.id + '">شجّع</button>';
@@ -571,6 +619,23 @@ var firebaseConfig = {
       '<div class="task-body"><div class="task-title">' + esc(t.title) + '</div>' +
       (meta ? '<div class="task-meta">' + meta + '</div>' : "") + '</div>' +
       cheers + right + '</li>';
+  }
+
+  function poolTaskHTML(t){
+    var meta = "";
+    if(t.date) meta = '<span class="' + (isLate(t) ? "late" : "") + '">' + (isLate(t) ? "متأخرة — " : "") + fmtDate(t.date) + '</span>';
+    return '<li class="task"><div class="task-body"><div class="task-title">' + esc(t.title) + '</div>' +
+      (meta ? '<div class="task-meta">' + meta + '</div>' : "") + '</div>' +
+      '<button class="claim" data-claim="' + t.id + '">اسحبها عندي</button>' +
+      '<button class="icon-btn del" data-del="' + t.id + '" aria-label="حذف من المخزن" title="حذف من المخزن">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button></li>';
+  }
+
+  function renderPool(){
+    var list = state.tasks.filter(function(t){ return t.owner==="pool"; });
+    list.sort(function(a,b){ return a.createdAt-b.createdAt; });
+    document.getElementById("listPool").innerHTML = list.map(poolTaskHTML).join("");
+    document.getElementById("emptyPool").hidden = list.length > 0;
   }
 
   function renderList(owner, listId, emptyId){
@@ -622,17 +687,20 @@ var firebaseConfig = {
     });
 
     // عدّادات القائمة
-    document.getElementById("countAll").textContent = state.tasks.length;
+    document.getElementById("countAll").textContent = state.tasks.filter(function(t){ return t.owner !== "pool"; }).length;
     document.getElementById("countMine").textContent = statsFor(state.me).total;
     document.getElementById("countPartner").textContent = statsFor(other).total;
+    document.getElementById("countPool").textContent = state.tasks.filter(function(t){ return t.owner === "pool"; }).length;
 
     // القوائم + الفلترة حسب العرض الحالي
     renderList("ahmed", "listAhmed", "emptyAhmed");
     renderList("youssef", "listYoussef", "emptyYoussef");
+    renderPool();
     var cols = document.getElementById("colsSection");
     var dash = document.getElementById("dashSection");
     var add = document.getElementById("addSection");
-    dash.style.display = ""; cols.style.display = ""; add.style.display = "";
+    var pool = document.getElementById("poolSection");
+    dash.style.display = ""; cols.style.display = ""; add.style.display = ""; pool.style.display = "";
     if(state.view === "mine"){
       document.getElementById(state.me==="ahmed" ? "colYoussef" : "colAhmed").style.display = "none";
       document.getElementById(state.me==="ahmed" ? "colAhmed" : "colYoussef").style.display = "";
@@ -641,8 +709,10 @@ var firebaseConfig = {
       document.getElementById(state.me==="ahmed" ? "colAhmed" : "colYoussef").style.display = "none";
       document.getElementById(state.me==="ahmed" ? "colYoussef" : "colAhmed").style.display = "";
       cols.style.gridTemplateColumns = "1fr"; add.style.display = "none";
+    } else if(state.view === "pool"){
+      cols.style.display = "none"; add.style.display = "none"; dash.style.display = "none";
     } else if(state.view === "dash"){
-      cols.style.display = "none"; add.style.display = "none";
+      cols.style.display = "none"; add.style.display = "none"; pool.style.display = "none";
     } else {
       document.getElementById("colAhmed").style.display = "";
       document.getElementById("colYoussef").style.display = "";
@@ -678,9 +748,28 @@ var firebaseConfig = {
     toast("اتضافت المهمة بنجاح");
   });
 
+  document.getElementById("poolForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var title = document.getElementById("poolTitle").value.trim();
+    if(!title) return;
+    addTask(title, document.getElementById("poolDate").value, "pool");
+    document.getElementById("poolTitle").value = "";
+    document.getElementById("poolDate").value = "";
+    toast("اتضافت المهمة للمخزن المشترك");
+  });
+
+  document.getElementById("poolSection").addEventListener("click", function(e){
+    var cl = e.target.closest("[data-claim]");
+    if(cl){ claimTask(cl.getAttribute("data-claim")); return; }
+    var d = e.target.closest("[data-del]");
+    if(d){ deleteTask(d.getAttribute("data-del")); toast("اتحذفت المهمة من المخزن"); }
+  });
+
   document.getElementById("colsSection").addEventListener("click", function(e){
     var t = e.target.closest("[data-toggle]");
     if(t){ toggleTask(t.getAttribute("data-toggle")); return; }
+    var r = e.target.closest("[data-return]");
+    if(r){ returnTask(r.getAttribute("data-return")); return; }
     var d = e.target.closest("[data-del]");
     if(d){ deleteTask(d.getAttribute("data-del")); toast("اتحذفت المهمة"); return; }
     var c = e.target.closest("[data-cheer]");
