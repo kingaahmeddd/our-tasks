@@ -270,22 +270,78 @@
   .btn-retry:hover{background:var(--teal2)}
 
   /* ===== الكراسة المشتركة ===== */
-  #noteText{min-height:140px; font-size:16.5px; line-height:1.8; padding:14px 16px}
+  #noteText{min-height:210px; font-size:17.5px; line-height:1.9; padding:16px 18px}
+  #noteHeading{font-size:16.5px; font-weight:600}
+  select{
+    background:#fff; border:1.5px solid var(--line); border-radius:16px;
+    color:var(--ink); padding:10px 14px; font-size:15px; font-family:inherit; min-height:44px; transition:border-color .2s, box-shadow .2s;
+  }
+  select:focus{outline:2px solid rgba(20,184,166,.5); outline-offset:1px; border-color:var(--teal-bright)}
+  .note-cat-row{align-items:center}
+  .note-cat-row label{font-size:14.5px; font-weight:700; color:var(--brown); white-space:nowrap}
+  .note-cat-row select{flex:1 1 200px}
+  /* شريط أدوات الكراسة: ملخص + بحث + فلاتر */
+  .notes-summary{background:var(--pastel-teal); border:1px solid var(--line-soft); border-radius:14px; padding:9px 14px; font-size:14px; color:var(--teal); font-weight:600}
+  .notes-search{position:relative; margin-top:12px}
+  .notes-search svg{position:absolute; inset-inline-start:14px; top:50%; transform:translateY(-50%); width:19px; height:19px; color:var(--faint); pointer-events:none}
+  .notes-search input{width:100%; padding-inline-start:42px; font-size:15.5px}
+  .chip-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center}
+  .chip-row .chip-label{font-size:13px; font-weight:700; color:var(--muted)}
+  .fchip{
+    border:1.5px solid var(--line); background:var(--paper); color:var(--brown);
+    border-radius:999px; padding:6px 16px; font-size:14px; font-weight:700; min-height:40px; transition:all .2s ease;
+  }
+  .fchip:hover{transform:translateY(-1px)}
+  .fchip.active{background:var(--teal); border-color:var(--teal); color:#eafaf3}
   .note-list{list-style:none; margin:16px 0 0; padding:0; display:flex; flex-direction:column; gap:14px}
   .note{
     background:
       repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgba(35,60,60,.07) 35px, rgba(35,60,60,.07) 36px),
       #fff;
-    border:1px solid var(--line-soft); border-radius:var(--radius-md); padding:18px 20px;
+    border:1px solid var(--line-soft); border-radius:var(--radius-md); padding:22px 24px;
     box-shadow:var(--shadow-soft); animation:popIn .3s ease both; transition:transform .2s ease;
   }
+  .note.pinned{
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgba(35,60,60,.07) 35px, rgba(35,60,60,.07) 36px),
+      var(--pastel-cream);
+    border-color:#dcc9a2;
+  }
   .note:hover{transform:translateY(-1px)}
-  .note-head{display:flex; align-items:center; gap:9px; margin-bottom:8px}
+  .note-head{display:flex; align-items:center; gap:9px; margin-bottom:8px; flex-wrap:wrap}
   .note-head .who-dot{display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; color:#fff; font-size:14px; font-weight:700; flex:none}
   .note-owner{font-weight:700; font-size:15.5px; color:var(--brown)}
   .note-time{font-size:12.5px; color:var(--faint); margin-inline-start:auto; white-space:nowrap}
   .note-head .icon-btn{width:36px; height:36px; min-height:36px}
-  .note-text{font-size:17px; line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink)}
+  .icon-btn.pin:hover{color:var(--orange); border-color:rgba(232,116,58,.4); background:rgba(232,116,58,.08)}
+  .icon-btn.pin.on{color:var(--orange); border-color:rgba(232,116,58,.45); background:rgba(232,116,58,.13)}
+  .icon-btn.edit:hover{color:var(--teal-bright); border-color:rgba(20,184,166,.4); background:rgba(20,184,166,.08)}
+  .cat-badge{border-radius:999px; padding:2px 12px; font-size:12px; font-weight:700; white-space:nowrap}
+  .cat-badge.cat-uni{background:var(--pastel-teal); color:var(--teal)}
+  .cat-badge.cat-grad{background:var(--pastel-peach); color:#9a4a1f}
+  .cat-badge.cat-general{background:var(--paper2); color:var(--brown)}
+  .pin-badge{display:inline-flex; align-items:center; gap:5px; background:#fff; border:1px solid #dcc9a2; color:#9a4a1f; border-radius:999px; padding:2px 11px; font-size:12px; font-weight:700; white-space:nowrap}
+  .pin-badge svg{width:13px; height:13px}
+  .note-title{font-family:"Amiri",serif; font-weight:700; font-size:22px; color:var(--teal); line-height:1.45; margin:2px 0 6px; overflow-wrap:anywhere}
+  .note-text{font-size:17.5px; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink)}
+  .note-text.clamp{display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden}
+  .note-more{background:none; border:0; color:var(--teal-bright); font-weight:700; font-size:14px; padding:6px 0 0; min-height:34px}
+  /* وضع تعديل النوتة */
+  .note.editing{background:#fff}
+  .note-edit{display:flex; flex-direction:column; gap:9px}
+  .note-edit input[type=text], .note-edit select{width:100%}
+  .note-edit textarea{min-height:170px; font-size:16.5px; line-height:1.85; padding:12px 14px}
+  .note-edit-actions{display:flex; gap:9px; flex-wrap:wrap}
+  .btn-save-note{
+    border:0; background:var(--teal); color:#eafaf3; border-radius:999px; padding:9px 22px;
+    font-size:14.5px; font-weight:700; min-height:44px; display:inline-flex; align-items:center; gap:7px; transition:background .2s ease;
+  }
+  .btn-save-note svg{width:16px; height:16px}
+  .btn-save-note:hover{background:var(--teal2)}
+  .btn-cancel-note{
+    border:1.5px solid var(--line); background:var(--paper); color:var(--brown);
+    border-radius:999px; padding:9px 22px; font-size:14.5px; font-weight:700; min-height:44px;
+  }
   /* مرفقات النوتس */
   .att-picker{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
   .btn-attach{
@@ -420,6 +476,9 @@
     .claim-row{flex-wrap:wrap}
     .fab{bottom:14px; inset-inline-end:12px; padding:12px 20px}
     .celebrate{font-size:15px}
+    .note{padding:18px 16px}
+    .note-title{font-size:20px}
+    .note-text{font-size:16.5px}
   }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important; animation:none !important}
@@ -578,12 +637,21 @@
 
   <!-- ===== الكراسة المشتركة ===== -->
   <section class="panel" id="secNotes" hidden>
-    <div class="sec-head"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11z"/><path d="M8.5 3.5v17"/><path d="M4.5 7.5h2.5M4.5 12h2.5M4.5 16.5h2.5"/></svg> الكراسة المشتركة</h2><span class="sub">نوتس بتظهر عندكم انتوا الاتنين لحظيًا — الأحدث فوق</span><span class="count-pill" id="notesCountPill">0 نوتة</span></div>
+    <div class="sec-head"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11z"/><path d="M8.5 3.5v17"/><path d="M4.5 7.5h2.5M4.5 12h2.5M4.5 16.5h2.5"/></svg> الكراسة المشتركة</h2><span class="sub">نوتس بتظهر عندكم انتوا الاتنين لحظيًا — المثبتة الأول، وبعدها الأحدث</span><span class="count-pill" id="notesCountPill">0 نوتة</span></div>
     <div class="card">
       <h3 class="card-title" id="noteTitle">اكتب نوتة جديدة</h3>
-      <p class="hint">النوتة بتتنشر باسمك وبتوصل لصاحبك على طول، وهو كمان يقدر يكتب لك هنا.</p>
+      <p class="hint">النوتة بتتنشر باسمك وبتوصل لصاحبك على طول — وبعد النشر تقدر تعدّلها أو تثبّتها من أزرارها، وهو كمان يقدر يكتب لك هنا.</p>
       <form class="add-form" id="noteForm">
-        <textarea id="noteText" placeholder="اكتب النوتة هنا…" maxlength="1000"></textarea>
+        <input type="text" id="noteHeading" placeholder="عنوان النوتة (اختياري)…" maxlength="120">
+        <div class="row note-cat-row">
+          <label for="noteCategory">قسم النوتة</label>
+          <select id="noteCategory">
+            <option value="general" selected>عام</option>
+            <option value="uni">جامعة</option>
+            <option value="grad">مشروع التخرج</option>
+          </select>
+        </div>
+        <textarea id="noteText" placeholder="اكتب النوتة هنا…" maxlength="3000"></textarea>
         <div class="att-picker">
           <label class="btn-attach" for="noteFiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.6 12 21a5.3 5.3 0 0 1-7.5-7.5l8.7-8.7a3.55 3.55 0 0 1 5 5L9.6 18.4a1.8 1.8 0 0 1-2.5-2.5l7.9-7.9"/></svg> إرفاق ملف</label>
           <input type="file" id="noteFiles" multiple hidden>
@@ -594,8 +662,30 @@
         <div class="form-error" id="noteError" hidden></div>
         <div class="row"><button type="submit" class="btn-add" id="noteSubmit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة النوتة</button></div>
       </form>
+    </div>
+
+    <div class="card">
+      <div class="notes-summary" id="notesSummary">الكراسة فاضية لسه.</div>
+      <div class="notes-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+        <input type="text" id="noteSearch" placeholder="دوّر في النوتس بالعنوان أو النص أو اسم صاحبها…" aria-label="بحث في النوتس">
+      </div>
+      <div class="chip-row" role="group" aria-label="فلترة النوتس حسب صاحبها">
+        <span class="chip-label">الصاحب:</span>
+        <button type="button" class="fchip active" data-ofilter="all">الكل</button>
+        <button type="button" class="fchip" data-ofilter="mine">بتاعتي</button>
+        <button type="button" class="fchip" data-ofilter="other" id="ofilterOther">بتاعة يوسف</button>
+      </div>
+      <div class="chip-row" role="group" aria-label="فلترة النوتس حسب القسم">
+        <span class="chip-label">القسم:</span>
+        <button type="button" class="fchip active" data-cfilter="all">كل الأقسام</button>
+        <button type="button" class="fchip" data-cfilter="uni">جامعة</button>
+        <button type="button" class="fchip" data-cfilter="grad">مشروع التخرج</button>
+        <button type="button" class="fchip" data-cfilter="general">عام</button>
+      </div>
       <ul class="note-list" id="listNotes"></ul>
       <div class="empty" id="emptyNotes" hidden>الكراسة فاضية — اكتب أول نوتة.</div>
+      <div class="empty" id="emptyNotesFilter" hidden>مفيش نوتس مطابقة للبحث أو الفلاتر دي — جرّب كلمة تانية أو صفّي الفلاتر.</div>
     </div>
   </section>
 
@@ -832,6 +922,13 @@ var firebaseConfig = {
   var fileCache = {};      // fileId -> data URL كامل بعد إعادة التجميع
   var fileFetching = {};   // fileId -> true أثناء جلب الأجزاء
 
+  /* أقسام الكراسة + حالة البحث والفلاتر والتعديل (أثناء الجلسة بس) */
+  var NOTE_CATS = { uni: "جامعة", grad: "مشروع التخرج", general: "عام" };
+  var noteSearch = "", noteOwnerFilter = "all", noteCatFilter = "all";
+  var editingNoteId = null, editDrafts = {}, expandedNotes = {};
+  function noteCat(n){ return (n && NOTE_CATS[n.category]) ? n.category : "general"; }
+  function findNote(id){ for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) return state.notes[i]; return null; }
+
   function dataBytes(dataUrl){
     var i = dataUrl.indexOf(","); if(i < 0) return dataUrl.length;
     return Math.floor((dataUrl.length - i - 1) * 3 / 4);
@@ -891,7 +988,7 @@ var firebaseConfig = {
       return batch.commit();
     }).catch(function(){});
   }
-  function addNote(text, files, onDone){
+  function addNote(heading, text, category, files, onDone){
     var noteId = uid();
     var atts = files.map(function(f){ return { fileId: uid(), name: f.name, type: f.type, size: dataBytes(f.data) }; });
     if(db){
@@ -911,7 +1008,7 @@ var firebaseConfig = {
         });
       });
       chain.then(function(){
-        return db.collection("notes").doc(noteId).set({ text: text, owner: state.me, createdAt: Date.now(), attachments: atts });
+        return db.collection("notes").doc(noteId).set({ heading: heading, text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(), attachments: atts });
       }).then(function(){
         setUploadProgress(0, 0);
         files.forEach(function(f, fi){ fileCache[atts[fi].fileId] = f.data; });
@@ -923,22 +1020,58 @@ var firebaseConfig = {
         if(onDone) onDone(false);
       });
     } else {
-      var n2 = { id: noteId, text: text, owner: state.me, createdAt: Date.now(),
+      var n2 = { id: noteId, heading: heading, text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(),
         attachments: files.map(function(f, fi){ return { fileId: atts[fi].fileId, name: f.name, type: f.type, size: dataBytes(f.data), data: f.data }; }) };
       state.notes.push(n2); saveLocal(); render();
       if(onDone) onDone(true);
     }
   }
   function deleteNote(id){
-    var n = null;
-    for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) n = state.notes[i];
+    var n = findNote(id);
     if(!n || n.owner !== state.me) return;
+    if(editingNoteId === id){ editingNoteId = null; delete editDrafts[id]; }
     if(db){
       db.collection("notes").doc(id).delete().catch(function(){});
       cleanupNoteFiles(id);
       (n.attachments || []).forEach(function(a){ delete fileCache[a.fileId]; });
     }
     else { state.notes = state.notes.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
+  }
+  function updateNote(id, patch){
+    if(db){ db.collection("notes").doc(id).update(patch).catch(function(){}); }
+    else {
+      var n = findNote(id); if(!n) return;
+      for(var k in patch) n[k] = patch[k];
+      saveLocal(); render();
+    }
+  }
+  function togglePinNote(id){
+    var n = findNote(id); if(!n || n.owner !== state.me) return;
+    playClick();
+    updateNote(id, { pinned: !n.pinned });
+    toast(n.pinned ? "اتشال تثبيت النوتة" : "اتثبّتت النوتة — هتفضل فوق دايمًا");
+  }
+  function startNoteEdit(id){
+    var n = findNote(id); if(!n || n.owner !== state.me) return;
+    editingNoteId = id;
+    editDrafts[id] = { heading: n.heading || "", text: n.text || "", category: noteCat(n) };
+    renderNotes();
+    var ta = document.querySelector('[data-draft-for="' + id + '"][data-field="text"]');
+    if(ta) ta.focus();
+  }
+  function cancelNoteEdit(id){
+    editingNoteId = null; delete editDrafts[id]; renderNotes();
+  }
+  function saveNoteEdit(id){
+    var n = findNote(id); if(!n || n.owner !== state.me) return;
+    var d = editDrafts[id] || { heading: n.heading || "", text: n.text || "", category: noteCat(n) };
+    var heading = (d.heading || "").trim(), text = (d.text || "").trim();
+    if(!heading && !text && !(n.attachments || []).length){ toast("النوتة فاضية — اكتب حاجة الأول أو ألغي التعديل"); return; }
+    editingNoteId = null; delete editDrafts[id];
+    playClick();
+    updateNote(id, { heading: heading, text: text, category: NOTE_CATS[d.category] ? d.category : "general" });
+    if(db) renderNotes();
+    toast("اتعدّلت النوتة");
   }
   // جلب أجزاء ملف وإعادة تجميعها عند الحاجة (للعرض أو الفتح)
   function ensureFileData(a){
@@ -1108,6 +1241,8 @@ var firebaseConfig = {
   var FILE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.8h8L19 8v13.2a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3.8a1 1 0 0 1 1-1Z"/><path d="M13.8 2.8V8H19"/></svg>';
   var RET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
   var DEL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>';
+  var PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.5h4.8l-.7 6.1 2.6 2.6a.7.7 0 0 1-.5 1.2H8.2a.7.7 0 0 1-.5-1.2l2.6-2.6z"/><path d="M12 13.4V21"/></svg>';
+  var EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
 
   function detailsHTML(t){
     if(!t.details) return "";
@@ -1235,25 +1370,101 @@ var firebaseConfig = {
     return html + '</div>';
   }
 
+  function noteEditHTML(n){
+    var d = editDrafts[n.id] || { heading: n.heading || "", text: n.text || "", category: noteCat(n) };
+    var opts = ["general", "uni", "grad"].map(function(c){
+      return '<option value="' + c + '"' + (d.category === c ? " selected" : "") + '>' + NOTE_CATS[c] + '</option>';
+    }).join("");
+    return '<li class="note editing"><div class="note-head">' +
+      '<span class="who-dot ' + PEOPLE[n.owner].cls + '">' + PEOPLE[n.owner].initial + '</span>' +
+      '<span class="note-owner">' + PEOPLE[n.owner].name + ' (أنت) — تعديل النوتة</span></div>' +
+      '<div class="note-edit">' +
+      '<input type="text" data-draft-for="' + n.id + '" data-field="heading" value="' + esc(d.heading) + '" placeholder="عنوان النوتة (اختياري)…" maxlength="120">' +
+      '<select data-draft-for="' + n.id + '" data-field="category" aria-label="قسم النوتة">' + opts + '</select>' +
+      '<textarea data-draft-for="' + n.id + '" data-field="text" maxlength="3000" placeholder="نص النوتة…">' + esc(d.text) + '</textarea>' +
+      '<div class="note-edit-actions">' +
+      '<button type="button" class="btn-save-note" data-save-note="' + n.id + '">' + CHECK_SVG + ' حفظ التعديل</button>' +
+      '<button type="button" class="btn-cancel-note" data-cancel-note="' + n.id + '">إلغاء</button>' +
+      '</div></div>' + attHTML(n) + '</li>';
+  }
+
   function noteHTML(n){
     if(!PEOPLE[n.owner]) return "";
     var mine = n.owner === state.me;
-    var del = mine
-      ? '<button class="icon-btn del" data-del-note="' + n.id + '" aria-label="حذف النوتة" title="حذف النوتة">' + DEL_SVG + '</button>'
-      : "";
-    return '<li class="note"><div class="note-head">' +
+    if(mine && editingNoteId === n.id) return noteEditHTML(n);
+    var cat = noteCat(n);
+    var actions = "";
+    if(mine){
+      actions =
+        '<button class="icon-btn pin' + (n.pinned ? " on" : "") + '" data-pin-note="' + n.id + '" aria-label="' + (n.pinned ? "إلغاء تثبيت النوتة" : "تثبيت النوتة") + '" title="' + (n.pinned ? "إلغاء التثبيت" : "تثبيت النوتة فوق") + '">' + PIN_SVG + '</button>' +
+        '<button class="icon-btn edit" data-edit-note="' + n.id + '" aria-label="تعديل النوتة" title="تعديل النوتة">' + EDIT_SVG + '</button>' +
+        '<button class="icon-btn del" data-del-note="' + n.id + '" aria-label="حذف النوتة" title="حذف النوتة">' + DEL_SVG + '</button>';
+    }
+    var longText = (n.text || "").length > 420;
+    var expanded = !!expandedNotes[n.id];
+    var textHTML = "";
+    if(n.text){
+      textHTML = '<div class="note-text' + (longText && !expanded ? " clamp" : "") + '">' + esc(n.text) + '</div>' +
+        (longText ? '<button type="button" class="note-more" data-note-more="' + n.id + '">' + (expanded ? "إظهار أقل" : "عرض الكل") + '</button>' : "");
+    }
+    return '<li class="note' + (n.pinned ? " pinned" : "") + '"><div class="note-head">' +
       '<span class="who-dot ' + PEOPLE[n.owner].cls + '">' + PEOPLE[n.owner].initial + '</span>' +
       '<span class="note-owner">' + PEOPLE[n.owner].name + (mine ? " (أنت)" : "") + '</span>' +
-      '<span class="note-time">' + fmtDateTime(n.createdAt) + '</span>' + del + '</div>' +
-      (n.text ? '<div class="note-text">' + esc(n.text) + '</div>' : "") + attHTML(n) + '</li>';
+      '<span class="cat-badge cat-' + cat + '">' + NOTE_CATS[cat] + '</span>' +
+      (n.pinned ? '<span class="pin-badge">' + PIN_SVG + ' مثبتة</span>' : "") +
+      '<span class="note-time">' + fmtDateTime(n.createdAt) + '</span>' + actions + '</div>' +
+      (n.heading ? '<div class="note-title">' + esc(n.heading) + '</div>' : "") +
+      textHTML + attHTML(n) + '</li>';
+  }
+
+  function noteMatches(n){
+    if(noteOwnerFilter === "mine" && n.owner !== state.me) return false;
+    if(noteOwnerFilter === "other" && n.owner === state.me) return false;
+    if(noteCatFilter !== "all" && noteCat(n) !== noteCatFilter) return false;
+    var q = noteSearch.trim();
+    if(q){
+      var hay = (n.heading || "") + "\n" + (n.text || "") + "\n" + (PEOPLE[n.owner] ? PEOPLE[n.owner].name : "");
+      if(hay.indexOf(q) === -1) return false;
+    }
+    return true;
   }
 
   function renderNotes(){
-    var list = state.notes.slice();
-    list.sort(function(a,b){ return b.createdAt - a.createdAt; });
-    document.getElementById("listNotes").innerHTML = list.map(noteHTML).join("");
-    document.getElementById("emptyNotes").hidden = list.length > 0;
-    document.getElementById("tabNotes").textContent = list.length;
+    var all = state.notes.filter(function(n){ return PEOPLE[n.owner]; });
+    var sorted = all.slice();
+    sorted.sort(function(a,b){ return b.createdAt - a.createdAt; });
+    var pinnedCount = sorted.filter(function(n){ return n.pinned; }).length;
+    var filtered = sorted.filter(noteMatches);
+    var pinned = filtered.filter(function(n){ return n.pinned; });
+    var rest = filtered.filter(function(n){ return !n.pinned; });
+    var html = "";
+    if(pinned.length){
+      html += '<li class="group-head">' + PIN_SVG + ' مثبتة <span class="g-count num">' + pinned.length + '</span></li>';
+      html += pinned.map(noteHTML).join("");
+    }
+    html += rest.map(noteHTML).join("");
+    document.getElementById("listNotes").innerHTML = html;
+    document.getElementById("emptyNotes").hidden = all.length > 0;
+    var filterEmpty = document.getElementById("emptyNotesFilter");
+    if(filterEmpty) filterEmpty.hidden = !(all.length > 0 && filtered.length === 0);
+    document.getElementById("tabNotes").textContent = all.length;
+
+    // شريط الملخص: إجمالي النوتس والمثبتة، وعدد الظاهر لو فيه بحث أو فلتر شغال
+    var sumEl = document.getElementById("notesSummary");
+    if(sumEl){
+      var txt = "في الكراسة " + all.length + (all.length === 1 ? " نوتة" : " نوتة") + " · منها " + pinnedCount + " مثبتة";
+      var filtering = noteSearch.trim() || noteOwnerFilter !== "all" || noteCatFilter !== "all";
+      if(filtering) txt += " · ظاهر دلوقتي " + filtered.length;
+      sumEl.textContent = txt;
+    }
+    // تفعيل أزرار الفلاتر حسب الاختيار الحالي، واسم الطرف التاني حسب الهوية
+    var other = state.me === "ahmed" ? "youssef" : "ahmed";
+    var otherBtn = document.getElementById("ofilterOther");
+    if(otherBtn) otherBtn.textContent = "بتاعة " + PEOPLE[other].name;
+    var ochips = document.querySelectorAll("[data-ofilter]");
+    for(var i=0;i<ochips.length;i++) ochips[i].classList.toggle("active", ochips[i].getAttribute("data-ofilter") === noteOwnerFilter);
+    var cchips = document.querySelectorAll("[data-cfilter]");
+    for(var j=0;j<cchips.length;j++) cchips[j].classList.toggle("active", cchips[j].getAttribute("data-cfilter") === noteCatFilter);
   }
 
   /* ---------- التقويم ---------- */
@@ -1463,20 +1674,30 @@ var firebaseConfig = {
     e.preventDefault();
     if(noteBusy) return;
     var text = document.getElementById("noteText").value.trim();
-    if(!text && !pendingFiles.length){ showNoteError("اكتب النوتة أو أرفق ملفًا واحدًا على الأقل."); return; }
+    var heading = document.getElementById("noteHeading").value.trim();
+    var category = document.getElementById("noteCategory").value;
+    if(!text && !heading && !pendingFiles.length){ showNoteError("اكتب عنوانًا أو نصًا للنوتة، أو أرفق ملفًا واحدًا على الأقل."); return; }
     showNoteError("");
     noteBusy = true;
     var btn = document.getElementById("noteSubmit");
     btn.disabled = true;
-    addNote(text, pendingFiles.slice(), function(ok){
+    addNote(heading, text, category, pendingFiles.slice(), function(ok){
       noteBusy = false; btn.disabled = false;
       if(ok){
         pendingFiles = []; renderPending();
         document.getElementById("noteText").value = "";
+        document.getElementById("noteHeading").value = "";
+        document.getElementById("noteCategory").value = "general";
         playClick();
         toast("اتضافت النوتة في الكراسة");
       }
     });
+  });
+
+  // بحث الكراسة: فلترة فورية أثناء الكتابة من غير ما نفقد التركيز على الخانة
+  document.getElementById("noteSearch").addEventListener("input", function(){
+    noteSearch = this.value;
+    renderNotes();
   });
 
   // تنقّل التقويم
@@ -1503,6 +1724,20 @@ var firebaseConfig = {
     if(tg){ toggleTask(tg.getAttribute("data-toggle")); return; }
     var rt = e.target.closest("[data-return]");
     if(rt){ returnTask(rt.getAttribute("data-return")); return; }
+    var pn = e.target.closest("[data-pin-note]");
+    if(pn){ togglePinNote(pn.getAttribute("data-pin-note")); return; }
+    var en = e.target.closest("[data-edit-note]");
+    if(en){ startNoteEdit(en.getAttribute("data-edit-note")); return; }
+    var sn = e.target.closest("[data-save-note]");
+    if(sn){ saveNoteEdit(sn.getAttribute("data-save-note")); return; }
+    var cn = e.target.closest("[data-cancel-note]");
+    if(cn){ cancelNoteEdit(cn.getAttribute("data-cancel-note")); return; }
+    var nm = e.target.closest("[data-note-more]");
+    if(nm){ var nid = nm.getAttribute("data-note-more"); expandedNotes[nid] = !expandedNotes[nid]; renderNotes(); return; }
+    var of = e.target.closest("[data-ofilter]");
+    if(of){ noteOwnerFilter = of.getAttribute("data-ofilter"); playSoft(); renderNotes(); return; }
+    var cf = e.target.closest("[data-cfilter]");
+    if(cf){ noteCatFilter = cf.getAttribute("data-cfilter"); playSoft(); renderNotes(); return; }
     var dn = e.target.closest("[data-del-note]");
     if(dn){ deleteNote(dn.getAttribute("data-del-note")); toast("اتحذفت النوتة"); return; }
     var dl = e.target.closest("[data-del]");
@@ -1515,10 +1750,18 @@ var firebaseConfig = {
     if(ch){ cheerTask(ch.getAttribute("data-cheer")); }
   });
 
-  // تغيير تاريخ مهمة من بطاقتها
+  // تغيير تاريخ مهمة من بطاقتها + تتبّع مسودة تعديل النوتة
   document.addEventListener("change", function(e){
     var inp = e.target.closest("[data-date-for]");
     if(inp) setTaskDate(inp.getAttribute("data-date-for"), inp.value);
+    var df = e.target.closest("[data-draft-for]");
+    if(df){ var did = df.getAttribute("data-draft-for"); if(editDrafts[did]) editDrafts[did][df.getAttribute("data-field")] = df.value; }
+  });
+
+  // مسودة التعديل بتتحدّث مع كل كتابة، فأي إعادة رسم (مزامنة لحظية) متضيّعش اللي اتكتب
+  document.addEventListener("input", function(e){
+    var df = e.target.closest ? e.target.closest("[data-draft-for]") : null;
+    if(df){ var did = df.getAttribute("data-draft-for"); if(editDrafts[did]) editDrafts[did][df.getAttribute("data-field")] = df.value; }
   });
 
   var toastTimer = null;
