@@ -270,8 +270,25 @@
   .btn-retry:hover{background:var(--teal2)}
 
   /* ===== الكراسة المشتركة ===== */
-  #noteText{min-height:210px; font-size:17.5px; line-height:1.9; padding:16px 18px}
-  #noteHeading{font-size:16.5px; font-weight:600}
+  /* مربع كتابة واحد للنوتة: ارتفاع متناسق مع باقي المحرر على الموبايل والكمبيوتر */
+  #noteText{min-height:150px; width:100%; font-size:17px; line-height:1.85; padding:14px 16px}
+  .cat-badge.cat-custom{background:var(--pastel-mint); color:var(--teal)}
+  /* إدارة أقسام الكراسة */
+  .sec-toggle{margin-inline-start:auto; background:none; border:0; color:var(--teal-bright); font-weight:700; font-size:13.5px; padding:6px 4px; min-height:40px; white-space:nowrap}
+  .sec-panel{margin-top:10px; border:1.5px dashed var(--line); border-radius:16px; padding:12px 14px; background:rgba(255,255,255,.5)}
+  .sec-add-row{display:flex; gap:8px; flex-wrap:wrap}
+  .sec-add-row input{flex:1 1 180px}
+  .btn-add-sec{border:0; background:var(--teal); color:#eafaf3; border-radius:999px; padding:8px 20px; font-size:14px; font-weight:700; min-height:44px; transition:background .2s ease}
+  .btn-add-sec:hover{background:var(--teal2)}
+  .sec-list{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px}
+  .sec-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; border:1px solid var(--line-soft); border-radius:12px; padding:6px 10px}
+  .sec-row .sec-name{font-weight:700; color:var(--brown); font-size:14.5px}
+  .sec-row .sec-count{font-size:12.5px; color:var(--faint)}
+  .sec-row input[type=text]{flex:1 1 140px; min-height:40px; padding:6px 10px}
+  .mini-btn{border:1.5px solid var(--line); background:var(--paper); color:var(--brown); border-radius:999px; padding:5px 14px; font-size:13px; font-weight:700; min-height:36px; transition:all .2s ease}
+  .mini-btn:hover{transform:translateY(-1px)}
+  .mini-btn.danger{border-color:rgba(179,64,42,.45); color:var(--danger); background:rgba(179,64,42,.06)}
+  .sec-actions{margin-inline-start:auto; display:flex; gap:6px; flex-wrap:wrap}
   select{
     background:#fff; border:1.5px solid var(--line); border-radius:16px;
     color:var(--ink); padding:10px 14px; font-size:15px; font-family:inherit; min-height:44px; transition:border-color .2s, box-shadow .2s;
@@ -330,7 +347,7 @@
   .note.editing{background:#fff}
   .note-edit{display:flex; flex-direction:column; gap:9px}
   .note-edit input[type=text], .note-edit select{width:100%}
-  .note-edit textarea{min-height:170px; font-size:16.5px; line-height:1.85; padding:12px 14px}
+  .note-edit textarea{min-height:140px; font-size:16.5px; line-height:1.85; padding:12px 14px}
   .note-edit-actions{display:flex; gap:9px; flex-wrap:wrap}
   .btn-save-note{
     border:0; background:var(--teal); color:#eafaf3; border-radius:999px; padding:9px 22px;
@@ -457,6 +474,309 @@
     transition:transform .35s ease; box-shadow:0 12px 30px rgba(35,60,60,.35); max-width:92vw; text-align:center;
   }
   .toast.show{transform:translate(-50%, 0)}
+
+  /* ===== نيوبروتاليزم هادي — حدود سوداء سميكة + ظل صلب مزاح + ألوان مسطحة =====
+     لون مميز لكل قسم، خلفية فاتحة مريحة، ونص غامق بتباين عالي.
+     الزر عند الضغط «ينزل» على ظله الصلب. بيحل محل ستايل الأزرار الخشبية. */
+  :root{
+    --ink:#191817;
+    --muted:#57534a;
+    --faint:#8a8378;
+    --yellow:#ffd93b;
+    --yellow-soft:#fff3b0;
+    --green:#5fd68a;
+    --green-deep:#22c55e;
+    --mint:#b8ecc8;
+    --pink:#ffb1d6;
+    --pink-soft:#ffd7ea;
+    --lav:#c9b8ff;
+    --sky:#a5dcf5;
+    --peach:#ffb27a;
+    --orange-deep:#ff7a1a;
+    --coral:#ff7a66;
+    --danger:#b3261a;
+    --bd:2.5px solid var(--ink);
+    --bd2:2px solid var(--ink);
+    --sh:6px 6px 0 var(--ink);
+    --sh-sm:4px 4px 0 var(--ink);
+    --sh-xs:3px 3px 0 var(--ink);
+  }
+  body{background:#f6f2e9}
+  ::selection{background:var(--yellow)}
+
+  /* ===== الهيدر ===== */
+  .site-head{
+    background:#fff; backdrop-filter:none;
+    border:var(--bd); border-radius:22px; box-shadow:var(--sh);
+  }
+  .site-head h1{color:var(--ink)}
+  .site-head h1 .accent{color:#f06423}
+  .head-row2{border-top:var(--bd2)}
+  .mode-tag{color:var(--muted)}
+  .mode-tag i{background:var(--green-deep); border:1.5px solid var(--ink); width:10px; height:10px}
+
+  /* ===== قاعدة الأزرار: أبيض/مبطّن بحد أسود وظل صلب ===== */
+  .tab, .who-btn, .fchip, .btn-cancel-note, .switch-btn, .cal-nav{
+    background:#fff; border:var(--bd); color:var(--ink);
+    box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .mini-btn, .cheer, .sec-toggle{
+    background:#fff; border:var(--bd2); color:var(--ink);
+    box-shadow:var(--sh-xs);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .tab:hover, .who-btn:hover, .fchip:hover, .btn-cancel-note:hover, .switch-btn:hover, .cal-nav:hover,
+  .mini-btn:hover, .cheer:hover, .sec-toggle:hover{
+    transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink);
+  }
+  .mini-btn:hover, .cheer:hover, .sec-toggle:hover{box-shadow:4px 4px 0 var(--ink)}
+  .tab:active, .who-btn:active, .fchip:active, .btn-cancel-note:active, .switch-btn:active, .cal-nav:active,
+  .mini-btn:active, .cheer:active, .sec-toggle:active{
+    transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink);
+  }
+  .sec-toggle{border-radius:999px; padding:6px 14px}
+
+  /* الحالات المختارة: لون مسطح مميز لكل تبويب/قسم */
+  .tab[data-view="mine"].active{background:var(--yellow)}
+  .tab[data-view="pool"].active{background:var(--peach)}
+  .tab[data-view="calendar"].active{background:var(--sky)}
+  .tab[data-view="dash"].active{background:var(--lav)}
+  .tab[data-view="notes"].active{background:var(--pink)}
+  .tab{color:var(--ink)}
+  .tab .n{background:#f1ead9; border:var(--bd2); color:var(--ink); padding:0 8px}
+  .tab.active .n{background:#fff; color:var(--ink)}
+  .who-btn.sel-ahmed{background:var(--green); color:var(--ink)}
+  .who-btn.sel-youssef{background:var(--peach); color:var(--ink)}
+  .fchip.active{background:var(--yellow); color:var(--ink)}
+
+  /* ===== أزرار الأفعال الرئيسية ===== */
+  .btn-add, .fab{
+    background:var(--yellow); border:var(--bd); color:var(--ink);
+    box-shadow:5px 5px 0 var(--ink); text-shadow:none; animation:none;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn-add:hover, .fab:hover{background:var(--yellow); transform:translate(-1px,-1px); box-shadow:6px 6px 0 var(--ink)}
+  .btn-add:active, .fab:active{background:var(--yellow); transform:translate(3px,3px); box-shadow:2px 2px 0 var(--ink)}
+  .claim, .btn-save-note{
+    background:var(--green); border:var(--bd); color:var(--ink);
+    box-shadow:var(--sh-sm); text-shadow:none;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .claim:hover, .btn-save-note:hover{background:var(--green); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .claim:active, .btn-save-note:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .btn-retry{
+    background:var(--yellow); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn-retry:hover{background:var(--yellow); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-retry:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .btn-add-sec{
+    background:var(--sky); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn-add-sec:hover{background:var(--sky); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-add-sec:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .btn-attach{
+    background:var(--lav); border:var(--bd); color:var(--ink); box-shadow:var(--sh-sm);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn-attach:hover{background:var(--lav); transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .btn-attach:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .att-open{
+    background:var(--ink); border:var(--bd); color:#fff; box-shadow:var(--sh-xs);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .att-open:hover{background:var(--ink); transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink)}
+  .att-open:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+  .mini-btn.danger{
+    background:var(--coral); border:var(--bd2); color:var(--ink); box-shadow:var(--sh-xs); text-shadow:none;
+  }
+  .mini-btn.danger:hover{background:var(--coral); transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink)}
+  .mini-btn.danger:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+
+  /* أزرار الأيقونات الصغيرة على البطاقات */
+  .icon-btn{
+    background:#fff; border:var(--bd2); color:var(--ink); border-radius:10px;
+    box-shadow:2px 2px 0 var(--ink);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .icon-btn:hover{background:#fff; border-color:var(--ink); color:var(--ink); transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink)}
+  .icon-btn:active{transform:translate(1px,1px); box-shadow:1px 1px 0 var(--ink)}
+  .icon-btn.del:hover{background:var(--coral); border-color:var(--ink); color:var(--ink)}
+  .icon-btn.ret:hover{background:var(--peach); border-color:var(--ink); color:var(--ink)}
+  .icon-btn.edit:hover{background:var(--sky); border-color:var(--ink); color:var(--ink)}
+  .icon-btn.pin:hover{background:var(--yellow-soft); border-color:var(--ink); color:var(--ink)}
+  .icon-btn.pin.on{background:var(--yellow); border-color:var(--ink); color:var(--ink)}
+
+  /* ===== البطاقات والعناوين ===== */
+  .card, .person, .user-card{
+    background:#fff; border:var(--bd); border-radius:24px; box-shadow:var(--sh);
+  }
+  .person:hover, .counter:hover{transform:translate(-1px,-1px)}
+  .person.me{border-color:var(--ink); box-shadow:var(--sh); outline:3px solid var(--green-deep); outline-offset:3px}
+  .sec-head h2{color:var(--ink)}
+  .sec-head .sub{color:var(--muted)}
+  .card h3.card-title{color:var(--ink)}
+  .card p.hint{color:var(--muted)}
+  .count-pill{background:var(--yellow); border:var(--bd2); color:var(--ink)}
+  .count-pill-sm{background:var(--peach); border:var(--bd2); color:var(--ink)}
+  .count-pill-sm.mint{background:var(--mint); color:var(--ink)}
+  .celebrate{
+    background:var(--mint); border:var(--bd); border-radius:22px; box-shadow:var(--sh-sm); color:var(--ink);
+  }
+
+  /* العدّادات: لون مسطح مختلف لكل عدّاد */
+  .counter{border:var(--bd); border-radius:20px; box-shadow:var(--sh-sm); transition:transform .15s ease, box-shadow .15s ease}
+  .counter:hover{box-shadow:5px 5px 0 var(--ink)}
+  .counter:nth-child(1){background:var(--sky)}
+  .counter:nth-child(2){background:var(--mint)}
+  .counter:nth-child(3){background:var(--lav)}
+  .counter:nth-child(4){background:var(--peach)}
+  .counter b{color:var(--ink)}
+  .counter span{color:#3d3a34}
+  .counter.orange b{color:var(--ink)}
+
+  /* ===== الحقول ===== */
+  input[type=text], input[type=date], textarea, select{
+    background:#fff; border:var(--bd); border-radius:14px; color:var(--ink);
+  }
+  input:focus, textarea:focus, select:focus{
+    outline:none; border-color:var(--ink); box-shadow:var(--sh-sm);
+  }
+
+  /* ===== المهام ===== */
+  .task{
+    background:#fff; border:var(--bd2); border-radius:18px; box-shadow:var(--sh-xs);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .task:hover{transform:translate(-1px,-1px); box-shadow:var(--sh-sm)}
+  .task.done{background:var(--mint); border-color:var(--ink); opacity:1}
+  .task-num{background:var(--ink); border:var(--bd2); color:#fff}
+  .task.done .task-num{background:#fff; color:var(--ink)}
+  .task-num.pool-num{background:var(--peach); color:var(--ink)}
+  .check{border:var(--bd); background:#fff; color:transparent; box-shadow:2px 2px 0 var(--ink)}
+  .task.done .check{background:var(--green-deep); border-color:var(--ink); color:#fff}
+  .check.static{border-color:var(--ink)}
+  .task.done .check.static{background:var(--green); border-color:var(--ink); color:var(--ink)}
+  .task-title{color:var(--ink)}
+  .task.done .task-title{color:var(--muted)}
+  .task-meta{color:var(--faint)}
+  .task-meta .late{color:var(--danger)}
+  .task-meta .date-chip{background:#f1ead9; border:var(--bd2); color:var(--ink)}
+  .cheers-n{color:var(--ink)}
+  .task-details{background:var(--yellow-soft); border:var(--bd2); border-radius:14px}
+  .task-details p{color:#3d3a34}
+  .details-toggle, .note-more{color:#d9480f; text-decoration:underline; text-underline-offset:3px}
+  .empty{border:2.5px dashed var(--ink); background:#fff; color:var(--muted); border-radius:18px}
+
+  /* ملخص وحالة المخزن */
+  .pool-summary{background:var(--sky); border:var(--bd2); border-radius:14px; color:var(--ink)}
+  .pool-status{background:var(--yellow-soft); border:var(--bd); border-radius:16px; color:var(--ink); box-shadow:var(--sh-xs)}
+  .pool-status.warn{background:#ffd9d2; border-color:var(--ink)}
+
+  /* عناوين المجموعات */
+  .group-head{color:var(--ink)}
+  .group-head .g-count{background:#fff; border:var(--bd2); color:var(--ink)}
+  .group-head.done-g{color:var(--faint)}
+  .group-head::after{background:var(--ink); height:2px}
+
+  /* ===== المقارنة ===== */
+  .avatar{border:var(--bd2); color:var(--ink)}
+  .avatar.ahmed{background:var(--green)}
+  .avatar.youssef{background:var(--peach)}
+  .who-dot.ahmed{background:var(--green)}
+  .who-dot.youssef{background:var(--peach)}
+  .card h3.card-title .who-dot{border:var(--bd2); color:var(--ink)}
+  .note-head .who-dot{border:var(--bd2); color:var(--ink)}
+  .person-head h3{color:var(--ink)}
+  .person-head small{color:var(--muted)}
+  .me-tag{background:var(--yellow); border:var(--bd2); color:var(--ink)}
+  .big-pct{color:var(--ink)}
+  .pct-note{color:var(--muted)}
+  .stat b{color:var(--ink)}
+  .stat span{color:var(--faint)}
+  .bar{background:#fff; border:var(--bd2); height:13px}
+  .bar i{background:var(--green-deep)}
+  .bar.amber i{background:var(--orange-deep)}
+
+  /* ===== الكراسة ===== */
+  .notes-summary{background:var(--pink-soft); border:var(--bd2); border-radius:14px; color:var(--ink)}
+  .notes-search svg{color:var(--ink)}
+  .chip-row .chip-label{color:var(--muted)}
+  .note{
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgba(25,24,23,.07) 35px, rgba(25,24,23,.07) 36px),
+      #fff;
+    border:var(--bd); border-radius:22px; box-shadow:var(--sh-sm);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .note.pinned{
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgba(25,24,23,.07) 35px, rgba(25,24,23,.07) 36px),
+      var(--yellow-soft);
+    border-color:var(--ink);
+  }
+  .note:hover{transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink)}
+  .note-owner{color:var(--ink)}
+  .note-time{color:var(--faint)}
+  .note-title{color:var(--ink)}
+  .note-text{color:var(--ink)}
+  .cat-badge{border:var(--bd2); color:var(--ink)}
+  .cat-badge.cat-uni{background:var(--sky); color:var(--ink)}
+  .cat-badge.cat-grad{background:var(--peach); color:var(--ink)}
+  .cat-badge.cat-general{background:#f1ead9; color:var(--ink)}
+  .cat-badge.cat-custom{background:var(--mint); color:var(--ink)}
+  .pin-badge{background:var(--yellow); border:var(--bd2); color:var(--ink)}
+  .sec-panel{border:2.5px dashed var(--ink); background:#fff; border-radius:16px}
+  .sec-row{background:#fdfcf8; border:var(--bd2); border-radius:12px}
+  .sec-row .sec-name{color:var(--ink)}
+  .sec-row .sec-count{color:var(--faint)}
+  .note-cat-row label{color:var(--ink)}
+
+  /* مرفقات النوتس */
+  .att-hint{color:var(--faint)}
+  .att-chip{background:#fff; border:var(--bd2); border-radius:12px; color:var(--ink)}
+  .att-chip svg{color:var(--ink)}
+  .att-chip .att-chip-size{color:var(--faint)}
+  .upload-progress{background:#fff; border:var(--bd2); height:13px}
+  .upload-progress i{background:var(--green-deep)}
+  .form-error{background:#ffd9d2; border:var(--bd2); color:var(--danger); border-radius:14px}
+  .att-img{border:var(--bd2); border-radius:14px}
+  .att-loading{border:2px dashed var(--ink); background:#fff; color:var(--muted); border-radius:12px}
+  .att-file{background:#fdfcf8; border:var(--bd2); border-radius:14px}
+  .att-file svg{color:var(--ink)}
+  .att-file-name{color:var(--ink)}
+  .att-file-size{color:var(--faint)}
+
+  /* ===== التقويم ===== */
+  .cal-head h3{color:var(--ink)}
+  .cal-nav{border-radius:50%}
+  .cal-dow{color:var(--muted)}
+  .cal-day{
+    border:var(--bd2); background:#fff; border-radius:14px; box-shadow:var(--sh-xs);
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .cal-day:hover{transform:translate(-1px,-1px); box-shadow:var(--sh-sm); border-color:var(--ink)}
+  .cal-day.blank{box-shadow:none}
+  .cal-day .dnum{color:var(--ink)}
+  .cal-day.today{background:var(--yellow-soft); border-color:var(--ink)}
+  .cal-day.today .dnum{color:var(--ink)}
+  .cal-day.selected{background:var(--mint); border-color:var(--ink); box-shadow:var(--sh-sm)}
+  .cal-dots i{border:1.5px solid var(--ink)}
+  .cal-dots i.a{background:var(--green-deep)}
+  .cal-dots i.y{background:var(--orange-deep)}
+  .cal-dots i.p{background:var(--lav)}
+  .cal-title{color:var(--muted)}
+  .cal-day-list-title{color:var(--ink)}
+
+  /* ===== شريط المستخدم والتنبيه ===== */
+  .user-card b{color:var(--ink)}
+  .user-card small{color:var(--muted)}
+  .toast{
+    background:var(--ink); border:var(--bd); color:#fff;
+    box-shadow:5px 5px 0 var(--yellow);
+  }
 
   @media (max-width:640px){
     .wrap{padding:18px 12px 36px}
@@ -642,16 +962,12 @@
       <h3 class="card-title" id="noteTitle">اكتب نوتة جديدة</h3>
       <p class="hint">النوتة بتتنشر باسمك وبتوصل لصاحبك على طول — وبعد النشر تقدر تعدّلها أو تثبّتها من أزرارها، وهو كمان يقدر يكتب لك هنا.</p>
       <form class="add-form" id="noteForm">
-        <input type="text" id="noteHeading" placeholder="عنوان النوتة (اختياري)…" maxlength="120">
+        <textarea id="noteText" placeholder="اكتب النوتة هنا…" maxlength="3000" rows="5"></textarea>
         <div class="row note-cat-row">
-          <label for="noteCategory">قسم النوتة</label>
-          <select id="noteCategory">
-            <option value="general" selected>عام</option>
-            <option value="uni">جامعة</option>
-            <option value="grad">مشروع التخرج</option>
-          </select>
+          <label for="noteCategory">القسم</label>
+          <select id="noteCategory"></select>
+          <button type="submit" class="btn-add" id="noteSubmit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة النوتة</button>
         </div>
-        <textarea id="noteText" placeholder="اكتب النوتة هنا…" maxlength="3000"></textarea>
         <div class="att-picker">
           <label class="btn-attach" for="noteFiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.6 12 21a5.3 5.3 0 0 1-7.5-7.5l8.7-8.7a3.55 3.55 0 0 1 5 5L9.6 18.4a1.8 1.8 0 0 1-2.5-2.5l7.9-7.9"/></svg> إرفاق ملف</label>
           <input type="file" id="noteFiles" multiple hidden>
@@ -660,7 +976,6 @@
         <ul class="att-pending" id="attPending"></ul>
         <div class="upload-progress" id="uploadProgress" hidden><i id="uploadBar"></i></div>
         <div class="form-error" id="noteError" hidden></div>
-        <div class="row"><button type="submit" class="btn-add" id="noteSubmit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة النوتة</button></div>
       </form>
     </div>
 
@@ -668,7 +983,7 @@
       <div class="notes-summary" id="notesSummary">الكراسة فاضية لسه.</div>
       <div class="notes-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
-        <input type="text" id="noteSearch" placeholder="دوّر في النوتس بالعنوان أو النص أو اسم صاحبها…" aria-label="بحث في النوتس">
+        <input type="text" id="noteSearch" placeholder="دوّر في النوتس بالنص أو اسم صاحبها…" aria-label="بحث في النوتس">
       </div>
       <div class="chip-row" role="group" aria-label="فلترة النوتس حسب صاحبها">
         <span class="chip-label">الصاحب:</span>
@@ -676,13 +991,8 @@
         <button type="button" class="fchip" data-ofilter="mine">بتاعتي</button>
         <button type="button" class="fchip" data-ofilter="other" id="ofilterOther">بتاعة يوسف</button>
       </div>
-      <div class="chip-row" role="group" aria-label="فلترة النوتس حسب القسم">
-        <span class="chip-label">القسم:</span>
-        <button type="button" class="fchip active" data-cfilter="all">كل الأقسام</button>
-        <button type="button" class="fchip" data-cfilter="uni">جامعة</button>
-        <button type="button" class="fchip" data-cfilter="grad">مشروع التخرج</button>
-        <button type="button" class="fchip" data-cfilter="general">عام</button>
-      </div>
+      <div class="chip-row" id="catChips" role="group" aria-label="فلترة النوتس حسب القسم"></div>
+      <div id="sectionsWrap"></div>
       <ul class="note-list" id="listNotes"></ul>
       <div class="empty" id="emptyNotes" hidden>الكراسة فاضية — اكتب أول نوتة.</div>
       <div class="empty" id="emptyNotesFilter" hidden>مفيش نوتس مطابقة للبحث أو الفلاتر دي — جرّب كلمة تانية أو صفّي الفلاتر.</div>
@@ -740,7 +1050,7 @@ var firebaseConfig = {
 
   var now = new Date();
   var state = {
-    me: null, tasks: [], notes: [], view: "mine",
+    me: null, tasks: [], notes: [], sections: null, view: "mine",
     calY: now.getFullYear(), calM: now.getMonth(), selDay: todayISO()
   };
   var expandedDetails = {}; // id -> true (حالة عرض التفاصيل أثناء الجلسة)
@@ -748,18 +1058,18 @@ var firebaseConfig = {
   var remoteMode = false;
   var remoteLoaded = false;   // وصلت أول بيانات فعلية من Firestore
   var remoteError = false;    // آخر محاولة اتصال فشلت أو علّقت
-  var unsubTasks = null, unsubNotes = null, retryTimer = null, loadWatchdog = null;
+  var unsubTasks = null, unsubNotes = null, unsubSections = null, retryTimer = null, loadWatchdog = null;
 
   /* ---------- تخزين محلي ---------- */
   function loadLocal(){
     try{
       var raw = localStorage.getItem(LS_KEY);
-      if(raw){ var d = JSON.parse(raw); state.me = d.me || null; state.tasks = Array.isArray(d.tasks) ? d.tasks : []; state.notes = Array.isArray(d.notes) ? d.notes : []; }
+      if(raw){ var d = JSON.parse(raw); state.me = d.me || null; state.tasks = Array.isArray(d.tasks) ? d.tasks : []; state.notes = Array.isArray(d.notes) ? d.notes : []; var secs = normalizeSections(d.sections); if(secs) state.sections = secs; }
     }catch(e){ state.tasks = []; state.notes = []; }
   }
   function saveLocal(){
     if(remoteMode) return;
-    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks, notes: state.notes })); }catch(e){}
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks, notes: state.notes, sections: state.sections })); }catch(e){}
   }
 
   /* ---------- Firebase ---------- */
@@ -819,6 +1129,7 @@ var firebaseConfig = {
     if(!db) return;
     if(unsubTasks){ try{ unsubTasks(); }catch(e){} unsubTasks = null; }
     if(unsubNotes){ try{ unsubNotes(); }catch(e){} unsubNotes = null; }
+    if(unsubSections){ try{ unsubSections(); }catch(e){} unsubSections = null; }
     // من غير orderBy خالص: الفرز بيتم هنا في الصفحة، فمفيش أي مستند ممكن يختفي من النتائج
     unsubTasks = db.collection("tasks").onSnapshot(function(snap){
       var arr = mapDocs(snap);
@@ -832,6 +1143,12 @@ var firebaseConfig = {
       arr.sort(function(a,b){ return b.createdAt - a.createdAt; });
       state.notes = arr; render();
     }, function(){ /* فشل اشتراك الكراسة لوحده ميوقعش المهام */ });
+    // أقسام الكراسة المشتركة: مستند إعدادات واحد بتتزامن منه القائمة لحظيًا على الجهازين
+    unsubSections = db.collection("settings").doc("note_sections").onSnapshot(function(doc){
+      if(!doc.exists) return; // لسه محدش عدّل الأقسام — الافتراضية شغالة
+      var list = normalizeSections((doc.data() || {}).list);
+      if(list){ state.sections = list; render(); }
+    }, function(){ /* فشل اشتراك الأقسام لوحده ميوقعش الباقي */ });
     if(loadWatchdog) clearTimeout(loadWatchdog);
     loadWatchdog = setTimeout(function(){ if(!remoteLoaded) fetchOnceFallback(); }, 6000);
   }
@@ -922,11 +1239,97 @@ var firebaseConfig = {
   var fileCache = {};      // fileId -> data URL كامل بعد إعادة التجميع
   var fileFetching = {};   // fileId -> true أثناء جلب الأجزاء
 
-  /* أقسام الكراسة + حالة البحث والفلاتر والتعديل (أثناء الجلسة بس) */
-  var NOTE_CATS = { uni: "جامعة", grad: "مشروع التخرج", general: "عام" };
+  /* أقسام الكراسة: قائمة ديناميكية يقدر أي حد يضيف لها قسم أو يعيد تسميته أو يمسحه.
+     الأقسام الافتراضية «عام / جامعة / مشروع التخرج» موجودة من الأول، والقائمة بتتزامن
+     لحظيًا بين الجهازين من مستند الإعدادات settings/note_sections في Firestore.
+     النوتة بترتبط بقسمها بمعرّفه، ولو القسم اتمسح نوتاته بتروح لـ«عام». */
+  var DEFAULT_SECTIONS = [
+    { id: "general", name: "عام" },
+    { id: "uni", name: "جامعة" },
+    { id: "grad", name: "مشروع التخرج" }
+  ];
+  function normalizeSections(list){
+    if(!Array.isArray(list)) return null;
+    var out = [];
+    list.forEach(function(s){
+      if(s && s.id && s.name) out.push({ id: String(s.id), name: String(s.name) });
+    });
+    if(!out.length) return null;
+    if(!out.some(function(s){ return s.id === "general"; })) out.unshift({ id: "general", name: "عام" });
+    return out;
+  }
+  if(!state.sections) state.sections = DEFAULT_SECTIONS.map(function(s){ return { id: s.id, name: s.name }; });
+  function sectionById(id){
+    for(var i = 0; i < state.sections.length; i++) if(state.sections[i].id === id) return state.sections[i];
+    return null;
+  }
+  function sectionName(id){
+    var s = sectionById(id);
+    return s ? s.name : "عام";
+  }
+  // ربط النوتة بقسمها: بالمعرّف أولًا، وبالاسم لو القيمة القديمة اسم قسم (توافق مع أي بيانات أقدم)
+  function noteSectionId(n){
+    var c = n && n.category;
+    if(c){
+      if(sectionById(c)) return c;
+      for(var i = 0; i < state.sections.length; i++) if(state.sections[i].name === c) return state.sections[i].id;
+    }
+    return "general";
+  }
+  function saveSections(){
+    if(db){ db.collection("settings").doc("note_sections").set({ list: state.sections }).catch(function(){}); }
+    else saveLocal();
+    render();
+  }
+  function addSection(name){
+    name = (name || "").trim();
+    if(!name){ toast("اكتب اسم القسم الأول"); return; }
+    for(var i = 0; i < state.sections.length; i++){
+      if(state.sections[i].name === name){ toast("فيه قسم بالاسم ده — اختر اسمًا تاني"); return; }
+    }
+    state.sections.push({ id: "s" + uid(), name: name });
+    newSectionDraft = "";
+    saveSections();
+    toast("اتضاف قسم «" + name + "»");
+  }
+  function renameSection(id, name){
+    var s = sectionById(id); if(!s) return;
+    name = (name || "").trim();
+    if(!name){ toast("اسم القسم مينفعش يبقى فاضي"); return; }
+    for(var i = 0; i < state.sections.length; i++){
+      if(state.sections[i].id !== id && state.sections[i].name === name){ toast("فيه قسم بالاسم ده — اختر اسمًا تاني"); return; }
+    }
+    s.name = name;
+    renamingSectionId = null; sectionRenameDraft = null;
+    saveSections();
+    toast("اتغيّر اسم القسم لـ«" + name + "»");
+  }
+  function deleteSection(id){
+    if(id === "general") return; // «عام» هو ملاذ النوتات اليتيمة — مبيتمسحش
+    var s = sectionById(id); if(!s) return;
+    var affected = state.notes.filter(function(n){ return noteSectionId(n) === id; });
+    state.sections = state.sections.filter(function(x){ return x.id !== id; });
+    if(noteCatFilter === id) noteCatFilter = "all";
+    confirmDeleteSectionId = null;
+    if(db){
+      if(affected.length){
+        var batch = db.batch();
+        affected.forEach(function(n){ batch.update(db.collection("notes").doc(n.id), { category: "general" }); });
+        batch.commit().catch(function(){});
+      }
+      db.collection("settings").doc("note_sections").set({ list: state.sections }).catch(function(){});
+    } else {
+      affected.forEach(function(n){ n.category = "general"; });
+      saveLocal();
+    }
+    render();
+    toast("اتحذف قسم «" + s.name + "» — نوتاته راحت لقسم «عام»");
+  }
+
+  /* حالة البحث والفلاتر والتعديل وإدارة الأقسام (أثناء الجلسة بس) */
   var noteSearch = "", noteOwnerFilter = "all", noteCatFilter = "all";
   var editingNoteId = null, editDrafts = {}, expandedNotes = {};
-  function noteCat(n){ return (n && NOTE_CATS[n.category]) ? n.category : "general"; }
+  var sectionsPanelOpen = false, renamingSectionId = null, sectionRenameDraft = null, confirmDeleteSectionId = null, newSectionDraft = "";
   function findNote(id){ for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) return state.notes[i]; return null; }
 
   function dataBytes(dataUrl){
@@ -988,7 +1391,7 @@ var firebaseConfig = {
       return batch.commit();
     }).catch(function(){});
   }
-  function addNote(heading, text, category, files, onDone){
+  function addNote(text, category, files, onDone){
     var noteId = uid();
     var atts = files.map(function(f){ return { fileId: uid(), name: f.name, type: f.type, size: dataBytes(f.data) }; });
     if(db){
@@ -1008,7 +1411,7 @@ var firebaseConfig = {
         });
       });
       chain.then(function(){
-        return db.collection("notes").doc(noteId).set({ heading: heading, text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(), attachments: atts });
+        return db.collection("notes").doc(noteId).set({ heading: "", text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(), attachments: atts });
       }).then(function(){
         setUploadProgress(0, 0);
         files.forEach(function(f, fi){ fileCache[atts[fi].fileId] = f.data; });
@@ -1020,7 +1423,7 @@ var firebaseConfig = {
         if(onDone) onDone(false);
       });
     } else {
-      var n2 = { id: noteId, heading: heading, text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(),
+      var n2 = { id: noteId, heading: "", text: text, category: category, pinned: false, owner: state.me, createdAt: Date.now(),
         attachments: files.map(function(f, fi){ return { fileId: atts[fi].fileId, name: f.name, type: f.type, size: dataBytes(f.data), data: f.data }; }) };
       state.notes.push(n2); saveLocal(); render();
       if(onDone) onDone(true);
@@ -1054,7 +1457,7 @@ var firebaseConfig = {
   function startNoteEdit(id){
     var n = findNote(id); if(!n || n.owner !== state.me) return;
     editingNoteId = id;
-    editDrafts[id] = { heading: n.heading || "", text: n.text || "", category: noteCat(n) };
+    editDrafts[id] = { heading: n.heading || "", text: n.text || "", category: noteSectionId(n) };
     renderNotes();
     var ta = document.querySelector('[data-draft-for="' + id + '"][data-field="text"]');
     if(ta) ta.focus();
@@ -1064,12 +1467,12 @@ var firebaseConfig = {
   }
   function saveNoteEdit(id){
     var n = findNote(id); if(!n || n.owner !== state.me) return;
-    var d = editDrafts[id] || { heading: n.heading || "", text: n.text || "", category: noteCat(n) };
+    var d = editDrafts[id] || { heading: n.heading || "", text: n.text || "", category: noteSectionId(n) };
     var heading = (d.heading || "").trim(), text = (d.text || "").trim();
     if(!heading && !text && !(n.attachments || []).length){ toast("النوتة فاضية — اكتب حاجة الأول أو ألغي التعديل"); return; }
     editingNoteId = null; delete editDrafts[id];
     playClick();
-    updateNote(id, { heading: heading, text: text, category: NOTE_CATS[d.category] ? d.category : "general" });
+    updateNote(id, { heading: heading, text: text, category: sectionById(d.category) ? d.category : "general" });
     if(db) renderNotes();
     toast("اتعدّلت النوتة");
   }
@@ -1227,9 +1630,9 @@ var firebaseConfig = {
     for(var i=0;i<3;i++){
       var fromBottom = 2 - i;
       var frac = Math.max(0, Math.min(1, filled - fromBottom));
-      var base = amber ? "232,116,58" : "15,118,110";
-      var fill = frac <= 0 ? "rgba(120,105,85,.10)" : "rgba(" + base + "," + (0.25 + 0.75*frac) + ")";
-      html += '<polygon points="' + layers[i] + '" fill="' + fill + '" stroke="rgba(74,66,56,.35)" stroke-width="1.4" stroke-linejoin="round"/>';
+      var base = amber ? "255,122,26" : "34,197,94";
+      var fill = frac <= 0 ? "#e9e4d6" : "rgba(" + base + "," + (0.3 + 0.7*frac) + ")";
+      html += '<polygon points="' + layers[i] + '" fill="' + fill + '" stroke="#191817" stroke-width="2" stroke-linejoin="round"/>';
     }
     g.innerHTML = html;
   }
@@ -1371,17 +1774,16 @@ var firebaseConfig = {
   }
 
   function noteEditHTML(n){
-    var d = editDrafts[n.id] || { heading: n.heading || "", text: n.text || "", category: noteCat(n) };
-    var opts = ["general", "uni", "grad"].map(function(c){
-      return '<option value="' + c + '"' + (d.category === c ? " selected" : "") + '>' + NOTE_CATS[c] + '</option>';
+    var d = editDrafts[n.id] || { heading: n.heading || "", text: n.text || "", category: noteSectionId(n) };
+    var opts = state.sections.map(function(s){
+      return '<option value="' + s.id + '"' + (d.category === s.id ? " selected" : "") + '>' + esc(s.name) + '</option>';
     }).join("");
     return '<li class="note editing"><div class="note-head">' +
       '<span class="who-dot ' + PEOPLE[n.owner].cls + '">' + PEOPLE[n.owner].initial + '</span>' +
       '<span class="note-owner">' + PEOPLE[n.owner].name + ' (أنت) — تعديل النوتة</span></div>' +
       '<div class="note-edit">' +
-      '<input type="text" data-draft-for="' + n.id + '" data-field="heading" value="' + esc(d.heading) + '" placeholder="عنوان النوتة (اختياري)…" maxlength="120">' +
-      '<select data-draft-for="' + n.id + '" data-field="category" aria-label="قسم النوتة">' + opts + '</select>' +
       '<textarea data-draft-for="' + n.id + '" data-field="text" maxlength="3000" placeholder="نص النوتة…">' + esc(d.text) + '</textarea>' +
+      '<select data-draft-for="' + n.id + '" data-field="category" aria-label="قسم النوتة">' + opts + '</select>' +
       '<div class="note-edit-actions">' +
       '<button type="button" class="btn-save-note" data-save-note="' + n.id + '">' + CHECK_SVG + ' حفظ التعديل</button>' +
       '<button type="button" class="btn-cancel-note" data-cancel-note="' + n.id + '">إلغاء</button>' +
@@ -1392,7 +1794,8 @@ var firebaseConfig = {
     if(!PEOPLE[n.owner]) return "";
     var mine = n.owner === state.me;
     if(mine && editingNoteId === n.id) return noteEditHTML(n);
-    var cat = noteCat(n);
+    var cat = noteSectionId(n);
+    var catCls = (cat === "uni" || cat === "grad" || cat === "general") ? cat : "custom";
     var actions = "";
     if(mine){
       actions =
@@ -1410,7 +1813,7 @@ var firebaseConfig = {
     return '<li class="note' + (n.pinned ? " pinned" : "") + '"><div class="note-head">' +
       '<span class="who-dot ' + PEOPLE[n.owner].cls + '">' + PEOPLE[n.owner].initial + '</span>' +
       '<span class="note-owner">' + PEOPLE[n.owner].name + (mine ? " (أنت)" : "") + '</span>' +
-      '<span class="cat-badge cat-' + cat + '">' + NOTE_CATS[cat] + '</span>' +
+      '<span class="cat-badge cat-' + catCls + '">' + esc(sectionName(cat)) + '</span>' +
       (n.pinned ? '<span class="pin-badge">' + PIN_SVG + ' مثبتة</span>' : "") +
       '<span class="note-time">' + fmtDateTime(n.createdAt) + '</span>' + actions + '</div>' +
       (n.heading ? '<div class="note-title">' + esc(n.heading) + '</div>' : "") +
@@ -1420,7 +1823,7 @@ var firebaseConfig = {
   function noteMatches(n){
     if(noteOwnerFilter === "mine" && n.owner !== state.me) return false;
     if(noteOwnerFilter === "other" && n.owner === state.me) return false;
-    if(noteCatFilter !== "all" && noteCat(n) !== noteCatFilter) return false;
+    if(noteCatFilter !== "all" && noteSectionId(n) !== noteCatFilter) return false;
     var q = noteSearch.trim();
     if(q){
       var hay = (n.heading || "") + "\n" + (n.text || "") + "\n" + (PEOPLE[n.owner] ? PEOPLE[n.owner].name : "");
@@ -1429,7 +1832,69 @@ var firebaseConfig = {
     return true;
   }
 
+  var lastSectionOptsSig = "";
+  // قائمة اختيار القسم في محرر النوتة الجديدة — بتتبنى من قائمة الأقسام الحالية
+  function renderEditorSections(){
+    var sel = document.getElementById("noteCategory");
+    if(!sel) return;
+    var sig = state.sections.map(function(s){ return s.id + ":" + s.name; }).join("|");
+    if(sig === lastSectionOptsSig) return;
+    lastSectionOptsSig = sig;
+    var cur = sel.value;
+    sel.innerHTML = state.sections.map(function(s){
+      return '<option value="' + s.id + '">' + esc(s.name) + '</option>';
+    }).join("");
+    if(sectionById(cur)) sel.value = cur;
+  }
+  // أزرار فلترة الأقسام فوق قائمة النوتس — بتتولد من قائمة الأقسام + زر إدارة الأقسام
+  function renderCatChips(){
+    var wrap = document.getElementById("catChips");
+    if(!wrap) return;
+    if(noteCatFilter !== "all" && !sectionById(noteCatFilter)) noteCatFilter = "all";
+    var html = '<span class="chip-label">القسم:</span>' +
+      '<button type="button" class="fchip' + (noteCatFilter === "all" ? " active" : "") + '" data-cfilter="all">كل الأقسام</button>';
+    state.sections.forEach(function(s){
+      html += '<button type="button" class="fchip' + (noteCatFilter === s.id ? " active" : "") + '" data-cfilter="' + s.id + '">' + esc(s.name) + '</button>';
+    });
+    html += '<button type="button" class="sec-toggle" data-toggle-sections="1">' + (sectionsPanelOpen ? "إخفاء إدارة الأقسام" : "إدارة الأقسام") + '</button>';
+    wrap.innerHTML = html;
+  }
+  // لوحة إدارة الأقسام: إضافة قسم جديد + إعادة تسمية + حذف (نوتات المحذوف بتروح لـ«عام»)
+  function renderSectionsPanel(){
+    var wrap = document.getElementById("sectionsWrap");
+    if(!wrap) return;
+    if(!sectionsPanelOpen){ wrap.innerHTML = ""; return; }
+    var counts = {};
+    state.notes.forEach(function(n){
+      if(PEOPLE[n.owner]){ var sid = noteSectionId(n); counts[sid] = (counts[sid] || 0) + 1; }
+    });
+    var rows = state.sections.map(function(s){
+      var cnt = counts[s.id] || 0;
+      if(renamingSectionId === s.id){
+        return '<li class="sec-row"><input type="text" data-rename-input="' + s.id + '" value="' + esc(sectionRenameDraft != null ? sectionRenameDraft : s.name) + '" maxlength="40" aria-label="الاسم الجديد للقسم">' +
+          '<span class="sec-actions"><button type="button" class="mini-btn" data-save-rename="' + s.id + '">حفظ</button>' +
+          '<button type="button" class="mini-btn" data-cancel-rename="1">إلغاء</button></span></li>';
+      }
+      var delBtn = "";
+      if(s.id !== "general"){
+        delBtn = confirmDeleteSectionId === s.id
+          ? '<button type="button" class="mini-btn danger" data-del-section="' + s.id + '">متأكد؟ نوتاته هتروح لـ«عام»</button>'
+          : '<button type="button" class="mini-btn" data-del-section="' + s.id + '">حذف</button>';
+      }
+      return '<li class="sec-row"><span class="sec-name">' + esc(s.name) + '</span>' +
+        '<span class="sec-count num">' + cnt + ' نوتة</span>' +
+        '<span class="sec-actions"><button type="button" class="mini-btn" data-rename-section="' + s.id + '">إعادة تسمية</button>' + delBtn + '</span></li>';
+    }).join("");
+    wrap.innerHTML = '<div class="sec-panel">' +
+      '<div class="sec-add-row"><input type="text" id="newSectionName" placeholder="اسم قسم جديد…" maxlength="40" value="' + esc(newSectionDraft) + '" aria-label="اسم قسم جديد">' +
+      '<button type="button" class="btn-add-sec" data-add-section="1">إضافة قسم</button></div>' +
+      '<ul class="sec-list">' + rows + '</ul></div>';
+  }
+
   function renderNotes(){
+    renderEditorSections();
+    renderCatChips();
+    renderSectionsPanel();
     var all = state.notes.filter(function(n){ return PEOPLE[n.owner]; });
     var sorted = all.slice();
     sorted.sort(function(a,b){ return b.createdAt - a.createdAt; });
@@ -1463,8 +1928,6 @@ var firebaseConfig = {
     if(otherBtn) otherBtn.textContent = "بتاعة " + PEOPLE[other].name;
     var ochips = document.querySelectorAll("[data-ofilter]");
     for(var i=0;i<ochips.length;i++) ochips[i].classList.toggle("active", ochips[i].getAttribute("data-ofilter") === noteOwnerFilter);
-    var cchips = document.querySelectorAll("[data-cfilter]");
-    for(var j=0;j<cchips.length;j++) cchips[j].classList.toggle("active", cchips[j].getAttribute("data-cfilter") === noteCatFilter);
   }
 
   /* ---------- التقويم ---------- */
@@ -1674,20 +2137,18 @@ var firebaseConfig = {
     e.preventDefault();
     if(noteBusy) return;
     var text = document.getElementById("noteText").value.trim();
-    var heading = document.getElementById("noteHeading").value.trim();
     var category = document.getElementById("noteCategory").value;
-    if(!text && !heading && !pendingFiles.length){ showNoteError("اكتب عنوانًا أو نصًا للنوتة، أو أرفق ملفًا واحدًا على الأقل."); return; }
+    if(!sectionById(category)) category = "general";
+    if(!text && !pendingFiles.length){ showNoteError("اكتب نص النوتة، أو أرفق ملفًا واحدًا على الأقل."); return; }
     showNoteError("");
     noteBusy = true;
     var btn = document.getElementById("noteSubmit");
     btn.disabled = true;
-    addNote(heading, text, category, pendingFiles.slice(), function(ok){
+    addNote(text, category, pendingFiles.slice(), function(ok){
       noteBusy = false; btn.disabled = false;
       if(ok){
         pendingFiles = []; renderPending();
         document.getElementById("noteText").value = "";
-        document.getElementById("noteHeading").value = "";
-        document.getElementById("noteCategory").value = "general";
         playClick();
         toast("اتضافت النوتة في الكراسة");
       }
@@ -1738,6 +2199,21 @@ var firebaseConfig = {
     if(of){ noteOwnerFilter = of.getAttribute("data-ofilter"); playSoft(); renderNotes(); return; }
     var cf = e.target.closest("[data-cfilter]");
     if(cf){ noteCatFilter = cf.getAttribute("data-cfilter"); playSoft(); renderNotes(); return; }
+    var ts = e.target.closest("[data-toggle-sections]");
+    if(ts){ sectionsPanelOpen = !sectionsPanelOpen; if(!sectionsPanelOpen){ renamingSectionId = null; confirmDeleteSectionId = null; } playSoft(); renderNotes(); return; }
+    var as = e.target.closest("[data-add-section]");
+    if(as){ var nsn = document.getElementById("newSectionName"); addSection(nsn ? nsn.value : ""); return; }
+    var rn = e.target.closest("[data-rename-section]");
+    if(rn){ renamingSectionId = rn.getAttribute("data-rename-section"); sectionRenameDraft = null; confirmDeleteSectionId = null; renderNotes();
+      var ri = document.querySelector('[data-rename-input="' + renamingSectionId + '"]'); if(ri){ ri.focus(); ri.select(); } return; }
+    var sr = e.target.closest("[data-save-rename]");
+    if(sr){ var sid = sr.getAttribute("data-save-rename"); var rin = document.querySelector('[data-rename-input="' + sid + '"]'); renameSection(sid, rin ? rin.value : ""); return; }
+    var cr = e.target.closest("[data-cancel-rename]");
+    if(cr){ renamingSectionId = null; sectionRenameDraft = null; renderNotes(); return; }
+    var ds = e.target.closest("[data-del-section]");
+    if(ds){ var did2 = ds.getAttribute("data-del-section");
+      if(confirmDeleteSectionId === did2){ deleteSection(did2); }
+      else { confirmDeleteSectionId = did2; renderNotes(); } return; }
     var dn = e.target.closest("[data-del-note]");
     if(dn){ deleteNote(dn.getAttribute("data-del-note")); toast("اتحذفت النوتة"); return; }
     var dl = e.target.closest("[data-del]");
@@ -1762,6 +2238,9 @@ var firebaseConfig = {
   document.addEventListener("input", function(e){
     var df = e.target.closest ? e.target.closest("[data-draft-for]") : null;
     if(df){ var did = df.getAttribute("data-draft-for"); if(editDrafts[did]) editDrafts[did][df.getAttribute("data-field")] = df.value; }
+    if(e.target && e.target.id === "newSectionName") newSectionDraft = e.target.value;
+    var ri2 = e.target.closest ? e.target.closest("[data-rename-input]") : null;
+    if(ri2) sectionRenameDraft = ri2.value;
   });
 
   var toastTimer = null;
