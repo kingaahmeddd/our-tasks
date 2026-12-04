@@ -189,6 +189,21 @@
   .claim:active{transform:scale(.96)}
   .empty{color:var(--faint); font-size:14px; text-align:center; padding:20px 8px; border:1.5px dashed var(--line); border-radius:14px; margin-top:12px; background:rgba(255,255,255,.4)}
 
+  /* ===== الكراسة المشتركة ===== */
+  .note-list{list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .note{
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent 33px, rgba(35,60,60,.07) 33px, rgba(35,60,60,.07) 34px),
+      #fff;
+    border:1px solid var(--line-soft); border-radius:16px; padding:12px 14px;
+  }
+  .note-head{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+  .note-head .who-dot{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; color:#fff; font-size:13px; font-weight:700; flex:none}
+  .note-owner{font-weight:700; font-size:14.5px; color:var(--brown)}
+  .note-time{font-size:12px; color:var(--faint); margin-inline-start:auto; white-space:nowrap}
+  .note-head .icon-btn{width:36px; height:36px; min-height:36px}
+  .note-text{font-size:15.5px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink)}
+
   /* ===== Calendar ===== */
   .cal-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px}
   .cal-head h3{margin:0; font-size:22px; color:var(--teal)}
@@ -307,6 +322,7 @@
     <button class="tab" data-view="pool">المخزن المشترك <span class="n num" id="tabPool">0</span></button>
     <button class="tab" data-view="calendar">التقويم</button>
     <button class="tab" data-view="dash">المقارنة</button>
+    <button class="tab" data-view="notes">الكراسة المشتركة <span class="n num" id="tabNotes">0</span></button>
   </nav>
 
   <!-- ===== مهامي ===== -->
@@ -422,6 +438,21 @@
     </div>
   </section>
 
+  <!-- ===== الكراسة المشتركة ===== -->
+  <section class="panel" id="secNotes" hidden>
+    <div class="sec-head"><h2>الكراسة المشتركة</h2><span class="sub">نوتس بتظهر عندكم انتوا الاتنين لحظيًا — الأحدث فوق</span></div>
+    <div class="card">
+      <h3 class="card-title" id="noteTitle">اكتب نوتة جديدة</h3>
+      <p class="hint">النوتة بتتنشر باسمك وبتوصل لصاحبك على طول، وهو كمان يقدر يكتب لك هنا.</p>
+      <form class="add-form" id="noteForm">
+        <textarea id="noteText" placeholder="اكتب النوتة هنا…" maxlength="1000" required></textarea>
+        <div class="row"><button type="submit" class="btn-add">+ إضافة النوتة</button></div>
+      </form>
+      <ul class="note-list" id="listNotes"></ul>
+      <div class="empty" id="emptyNotes" hidden>الكراسة فاضية — اكتب أول نوتة.</div>
+    </div>
+  </section>
+
   <!-- Current user card -->
   <div class="user-card">
     <div class="avatar ahmed" id="userAvatar">أ</div>
@@ -471,7 +502,7 @@ var firebaseConfig = {
 
   var now = new Date();
   var state = {
-    me: null, tasks: [], view: "mine",
+    me: null, tasks: [], notes: [], view: "mine",
     calY: now.getFullYear(), calM: now.getMonth(), selDay: todayISO()
   };
   var expandedDetails = {}; // id -> true (حالة عرض التفاصيل أثناء الجلسة)
@@ -482,12 +513,12 @@ var firebaseConfig = {
   function loadLocal(){
     try{
       var raw = localStorage.getItem(LS_KEY);
-      if(raw){ var d = JSON.parse(raw); state.me = d.me || null; state.tasks = Array.isArray(d.tasks) ? d.tasks : []; }
-    }catch(e){ state.tasks = []; }
+      if(raw){ var d = JSON.parse(raw); state.me = d.me || null; state.tasks = Array.isArray(d.tasks) ? d.tasks : []; state.notes = Array.isArray(d.notes) ? d.notes : []; }
+    }catch(e){ state.tasks = []; state.notes = []; }
   }
   function saveLocal(){
     if(remoteMode) return;
-    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks })); }catch(e){}
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({ me: state.me, tasks: state.tasks, notes: state.notes })); }catch(e){}
   }
 
   /* ---------- Firebase ---------- */
@@ -502,6 +533,11 @@ var firebaseConfig = {
         var arr = [];
         snap.forEach(function(doc){ var t = doc.data(); t.id = doc.id; arr.push(t); });
         state.tasks = arr; remoteMode = true; render();
+      }, function(){});
+      db.collection("notes").orderBy("createdAt","desc").onSnapshot(function(snap){
+        var arr = [];
+        snap.forEach(function(doc){ var t = doc.data(); t.id = doc.id; arr.push(t); });
+        state.notes = arr; render();
       }, function(){});
       remoteMode = true;
       document.getElementById("modeText").textContent = "متصل — تحديث لحظي بين الجهازين";
@@ -562,6 +598,20 @@ var firebaseConfig = {
     toast("أرسلت تشجيعًا لـ" + PEOPLE[t.owner].name);
   }
 
+  /* ---------- عمليات الكراسة ---------- */
+  function addNote(text){
+    var n = { id: uid(), text: text, owner: state.me, createdAt: Date.now() };
+    if(remoteMode && db){ db.collection("notes").doc(n.id).set(n).catch(function(){}); }
+    else { state.notes.push(n); saveLocal(); render(); }
+  }
+  function deleteNote(id){
+    var n = null;
+    for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) n = state.notes[i];
+    if(!n || n.owner !== state.me) return;
+    if(remoteMode && db){ db.collection("notes").doc(id).delete().catch(function(){}); }
+    else { state.notes = state.notes.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
+  }
+
   /* ---------- عرض ---------- */
   function esc(s){ return String(s||"").replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function statsFor(owner){
@@ -573,6 +623,14 @@ var firebaseConfig = {
     if(!d) return "";
     var parts = d.split("-"); if(parts.length!==3) return d;
     return parts[2] + "/" + parts[1] + "/" + parts[0];
+  }
+  function fmtDateTime(ts){
+    if(!ts) return "";
+    var d = new Date(ts);
+    var h = d.getHours(), min = d.getMinutes();
+    var ampm = h >= 12 ? "م" : "ص";
+    h = h % 12; if(h === 0) h = 12;
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear() + " — " + h + ":" + String(min).padStart(2,"0") + " " + ampm;
   }
   function isLate(t){
     if(t.done || !t.date) return false;
@@ -666,6 +724,27 @@ var firebaseConfig = {
     document.getElementById("emptyPool").hidden = list.length > 0;
   }
 
+  function noteHTML(n){
+    if(!PEOPLE[n.owner]) return "";
+    var mine = n.owner === state.me;
+    var del = mine
+      ? '<button class="icon-btn del" data-del-note="' + n.id + '" aria-label="حذف النوتة" title="حذف النوتة">' + DEL_SVG + '</button>'
+      : "";
+    return '<li class="note"><div class="note-head">' +
+      '<span class="who-dot ' + PEOPLE[n.owner].cls + '">' + PEOPLE[n.owner].initial + '</span>' +
+      '<span class="note-owner">' + PEOPLE[n.owner].name + (mine ? " (أنت)" : "") + '</span>' +
+      '<span class="note-time">' + fmtDateTime(n.createdAt) + '</span>' + del + '</div>' +
+      '<div class="note-text">' + esc(n.text) + '</div></li>';
+  }
+
+  function renderNotes(){
+    var list = state.notes.slice();
+    list.sort(function(a,b){ return b.createdAt - a.createdAt; });
+    document.getElementById("listNotes").innerHTML = list.map(noteHTML).join("");
+    document.getElementById("emptyNotes").hidden = list.length > 0;
+    document.getElementById("tabNotes").textContent = list.length;
+  }
+
   /* ---------- التقويم ---------- */
   function renderCalendar(){
     var y = state.calY, m = state.calM;
@@ -753,12 +832,15 @@ var firebaseConfig = {
     renderList("youssef", "listYoussef", "emptyYoussef");
     renderPool();
     renderCalendar();
+    renderNotes();
+    document.getElementById("noteTitle").textContent = "اكتب نوتة جديدة يا " + me.name;
 
     // إظهار القسم الحالي فقط
     document.getElementById("secMine").hidden = state.view !== "mine";
     document.getElementById("secPool").hidden = state.view !== "pool";
     document.getElementById("secCalendar").hidden = state.view !== "calendar";
     document.getElementById("secDash").hidden = state.view !== "dash";
+    document.getElementById("secNotes").hidden = state.view !== "notes";
     var tabs = document.querySelectorAll(".tab[data-view]");
     for(var k=0;k<tabs.length;k++) tabs[k].classList.toggle("active", tabs[k].getAttribute("data-view") === state.view);
   }
@@ -799,6 +881,15 @@ var firebaseConfig = {
     toast("اتضافت المهمة للمخزن المشترك");
   });
 
+  document.getElementById("noteForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = document.getElementById("noteText").value.trim();
+    if(!text) return;
+    addNote(text);
+    document.getElementById("noteText").value = "";
+    toast("اتضافت النوتة في الكراسة");
+  });
+
   // تنقّل التقويم
   document.getElementById("calPrev").addEventListener("click", function(){
     state.calM--; if(state.calM < 0){ state.calM = 11; state.calY--; } render();
@@ -819,6 +910,8 @@ var firebaseConfig = {
     if(tg){ toggleTask(tg.getAttribute("data-toggle")); return; }
     var rt = e.target.closest("[data-return]");
     if(rt){ returnTask(rt.getAttribute("data-return")); return; }
+    var dn = e.target.closest("[data-del-note]");
+    if(dn){ deleteNote(dn.getAttribute("data-del-note")); toast("اتحذفت النوتة"); return; }
     var dl = e.target.closest("[data-del]");
     if(dl){ deleteTask(dl.getAttribute("data-del")); toast("اتحذفت المهمة"); return; }
     var ch = e.target.closest("[data-cheer]");
