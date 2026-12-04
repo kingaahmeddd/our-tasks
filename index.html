@@ -260,6 +260,15 @@
   .claim:active{transform:scale(.96)}
   .empty{color:var(--faint); font-size:14px; text-align:center; padding:22px 8px; border:1.5px dashed var(--line); border-radius:20px; margin-top:12px; background:rgba(255,255,255,.45)}
 
+  /* ملخص وحالة اتصال المخزن */
+  .pool-summary{margin-top:14px; background:var(--pastel-teal); border:1px solid var(--line-soft); border-radius:14px; padding:9px 14px; font-size:13.5px; color:var(--teal); font-weight:600}
+  .pool-summary[hidden]{display:none}
+  .pool-status{margin-top:14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--pastel-cream); border:1.5px dashed var(--teal-soft); border-radius:16px; padding:12px 16px; font-size:14.5px; color:var(--brown)}
+  .pool-status.warn{background:var(--pastel-rose); border-color:rgba(179,64,42,.4)}
+  .pool-status[hidden]{display:none}
+  .btn-retry{flex:none; border:0; background:var(--teal); color:#eafaf3; border-radius:999px; padding:8px 20px; font-size:14px; font-weight:700; min-height:42px; transition:background .2s ease}
+  .btn-retry:hover{background:var(--teal2)}
+
   /* ===== الكراسة المشتركة ===== */
   #noteText{min-height:140px; font-size:16.5px; line-height:1.8; padding:14px 16px}
   .note-list{list-style:none; margin:16px 0 0; padding:0; display:flex; flex-direction:column; gap:14px}
@@ -496,6 +505,8 @@
         <textarea id="poolDetails" placeholder="تفاصيل المهمة (اختياري) — تعمل إيه بالظبط، خطوة بخطوة…" maxlength="600"></textarea>
         <div class="row"><button type="submit" class="btn-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> إضافة للمخزن</button></div>
       </form>
+      <div class="pool-summary" id="poolSummary" hidden></div>
+      <div class="pool-status" id="poolStatus" hidden></div>
       <ul class="task-list" id="listPool"></ul>
       <div class="empty" id="emptyPool" hidden>المخزن فاضي — مفيش مهام متاحة للسحب دلوقتي.</div>
     </div>
@@ -645,6 +656,9 @@ var firebaseConfig = {
   var expandedDetails = {}; // id -> true (حالة عرض التفاصيل أثناء الجلسة)
   var db = null;
   var remoteMode = false;
+  var remoteLoaded = false;   // وصلت أول بيانات فعلية من Firestore
+  var remoteError = false;    // آخر محاولة اتصال فشلت أو علّقت
+  var unsubTasks = null, unsubNotes = null, retryTimer = null, loadWatchdog = null;
 
   /* ---------- تخزين محلي ---------- */
   function loadLocal(){
@@ -659,25 +673,95 @@ var firebaseConfig = {
   }
 
   /* ---------- Firebase ---------- */
+  function setModeText(txt){ var el = document.getElementById("modeText"); if(el) el.textContent = txt; }
+  // توحيد صيغة الطابع الزمني مهما كان نوعه في قاعدة البيانات (رقم / Timestamp / نص)
+  function tsVal(v){
+    if(typeof v === "number" && isFinite(v)) return v;
+    if(v && typeof v.toMillis === "function"){ try{ return v.toMillis(); }catch(e){} }
+    if(v && typeof v.seconds === "number") return v.seconds * 1000 + Math.floor((v.nanoseconds || 0) / 1e6);
+    if(typeof v === "string"){ var p = Date.parse(v); if(!isNaN(p)) return p; }
+    return 0;
+  }
+  function mapDocs(snap){
+    var arr = [];
+    snap.forEach(function(doc){
+      var t = doc.data() || {}; t.id = doc.id;
+      t.createdAt = tsVal(t.createdAt);
+      t.done = !!t.done; t.cheers = t.cheers || 0;
+      t.title = t.title || ""; t.details = t.details || ""; t.date = t.date || "";
+      arr.push(t);
+    });
+    return arr;
+  }
+  function markRemoteLoaded(){
+    remoteMode = true; remoteLoaded = true; remoteError = false;
+    if(loadWatchdog){ clearTimeout(loadWatchdog); loadWatchdog = null; }
+    if(retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
+    setModeText("متصل — تحديث لحظي بين الجهازين");
+  }
+  function onRemoteError(){
+    // فشل الاشتراك كان بيعدّي بصمت قبل كده ويسيب الصفحة فاضية على طول — دلوقتي بنحاول تاني وبنوضّح للمستخدم
+    remoteError = true;
+    setModeText("تعذّر الاتصال بقاعدة البيانات — جارٍ إعادة المحاولة تلقائيًا");
+    render();
+    if(retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(function(){ subscribeRemote(); }, 5000);
+  }
+  function reconnectRemote(){
+    remoteError = false;
+    setModeText("جارٍ الاتصال بقاعدة البيانات…");
+    render();
+    subscribeRemote();
+  }
+  // خطة بديلة: لو الاشتراك اللحظي علّق، هات المهام بطلب مباشر واحد
+  function fetchOnceFallback(){
+    if(!db || remoteLoaded) return;
+    db.collection("tasks").get().then(function(snap){
+      if(remoteLoaded) return;
+      var arr = mapDocs(snap);
+      arr.sort(function(a,b){ return a.createdAt - b.createdAt; });
+      state.tasks = arr;
+      markRemoteLoaded();
+      render();
+    }).catch(function(){ onRemoteError(); });
+  }
+  function subscribeRemote(){
+    if(!db) return;
+    if(unsubTasks){ try{ unsubTasks(); }catch(e){} unsubTasks = null; }
+    if(unsubNotes){ try{ unsubNotes(); }catch(e){} unsubNotes = null; }
+    // من غير orderBy خالص: الفرز بيتم هنا في الصفحة، فمفيش أي مستند ممكن يختفي من النتائج
+    unsubTasks = db.collection("tasks").onSnapshot(function(snap){
+      var arr = mapDocs(snap);
+      arr.sort(function(a,b){ return a.createdAt - b.createdAt; });
+      state.tasks = arr;
+      markRemoteLoaded();
+      render();
+    }, function(){ onRemoteError(); });
+    unsubNotes = db.collection("notes").onSnapshot(function(snap){
+      var arr = mapDocs(snap);
+      arr.sort(function(a,b){ return b.createdAt - a.createdAt; });
+      state.notes = arr; render();
+    }, function(){ /* فشل اشتراك الكراسة لوحده ميوقعش المهام */ });
+    if(loadWatchdog) clearTimeout(loadWatchdog);
+    loadWatchdog = setTimeout(function(){ if(!remoteLoaded) fetchOnceFallback(); }, 6000);
+  }
   function tryFirebase(){
     if(!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) return false;
     if(typeof firebase === "undefined") return false;
     try{
-      firebase.initializeApp(firebaseConfig);
+      if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.firestore();
-      firebase.auth().signInAnonymously().catch(function(){});
-      db.collection("tasks").orderBy("createdAt","asc").onSnapshot(function(snap){
-        var arr = [];
-        snap.forEach(function(doc){ var t = doc.data(); t.id = doc.id; arr.push(t); });
-        state.tasks = arr; remoteMode = true; render();
-      }, function(){});
-      db.collection("notes").orderBy("createdAt","desc").onSnapshot(function(snap){
-        var arr = [];
-        snap.forEach(function(doc){ var t = doc.data(); t.id = doc.id; arr.push(t); });
-        state.notes = arr; render();
-      }, function(){});
-      remoteMode = true;
-      document.getElementById("modeText").textContent = "متصل — تحديث لحظي بين الجهازين";
+      setModeText("جارٍ الاتصال بقاعدة البيانات…");
+      render();
+      var started = false;
+      function start(){
+        if(started) return; started = true;
+        subscribeRemote();
+      }
+      // بنستنى تسجيل الدخول المجهول يخلص الأول قبل الاشتراك — الاشتراك قبله كان ممكن
+      // يتقطع بخطأ صلاحيات ويموت نهائيًا. ولو التسجيل علّق، بنشترك بعد 3 ثوانٍ برضه.
+      try{ firebase.auth().signInAnonymously().then(start, start); }catch(e){ start(); }
+      setTimeout(start, 3000);
       return true;
     }catch(e){ db = null; remoteMode = false; return false; }
   }
@@ -687,7 +771,7 @@ var firebaseConfig = {
   function find(id){ for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i]; return null; }
 
   function updateTask(id, patch){
-    if(remoteMode && db){ db.collection("tasks").doc(id).update(patch).catch(function(){}); }
+    if(db){ db.collection("tasks").doc(id).update(patch).catch(function(){}); }
     else {
       var t = find(id); if(!t) return;
       for(var k in patch) t[k] = patch[k];
@@ -697,7 +781,7 @@ var firebaseConfig = {
 
   function addTask(title, date, details, owner){
     var t = { id: uid(), title: title, date: date || "", details: details || "", owner: owner || state.me, done: false, cheers: 0, createdAt: Date.now() };
-    if(remoteMode && db){ db.collection("tasks").doc(t.id).set(t).catch(function(){}); }
+    if(db){ db.collection("tasks").doc(t.id).set(t).catch(function(){}); }
     else { state.tasks.push(t); saveLocal(); render(); }
   }
   function claimTask(id){
@@ -729,7 +813,7 @@ var firebaseConfig = {
   }
   function deleteTask(id){
     var t = find(id); if(!t || (t.owner !== state.me && t.owner !== "pool")) return;
-    if(remoteMode && db){ db.collection("tasks").doc(id).delete().catch(function(){}); }
+    if(db){ db.collection("tasks").doc(id).delete().catch(function(){}); }
     else { state.tasks = state.tasks.filter(function(x){ return x.id !== id; }); saveLocal(); render(); }
   }
   function cheerTask(id){
@@ -800,7 +884,7 @@ var firebaseConfig = {
     if(msg) toast(msg);
   }
   function cleanupNoteFiles(noteId){
-    if(!remoteMode || !db) return;
+    if(!db) return;
     db.collection("note_files").where("noteId", "==", noteId).get().then(function(snap){
       var batch = db.batch();
       snap.forEach(function(d){ batch.delete(d.ref); });
@@ -810,7 +894,7 @@ var firebaseConfig = {
   function addNote(text, files, onDone){
     var noteId = uid();
     var atts = files.map(function(f){ return { fileId: uid(), name: f.name, type: f.type, size: dataBytes(f.data) }; });
-    if(remoteMode && db){
+    if(db){
       // رفع الأجزاء أولًا — النوتة نفسها بتتحفظ بعد نجاح كل الأجزاء بس
       var jobs = [];
       files.forEach(function(f, fi){
@@ -849,7 +933,7 @@ var firebaseConfig = {
     var n = null;
     for(var i=0;i<state.notes.length;i++) if(state.notes[i].id===id) n = state.notes[i];
     if(!n || n.owner !== state.me) return;
-    if(remoteMode && db){
+    if(db){
       db.collection("notes").doc(id).delete().catch(function(){});
       cleanupNoteFiles(id);
       (n.attachments || []).forEach(function(a){ delete fileCache[a.fileId]; });
@@ -859,7 +943,7 @@ var firebaseConfig = {
   // جلب أجزاء ملف وإعادة تجميعها عند الحاجة (للعرض أو الفتح)
   function ensureFileData(a){
     if(!a || a.data || fileCache[a.fileId] || fileFetching[a.fileId]) return;
-    if(!remoteMode || !db) return;
+    if(!db) return;
     fileFetching[a.fileId] = true;
     db.collection("note_files").where("fileId", "==", a.fileId).get().then(function(snap){
       var parts = [];
@@ -931,8 +1015,7 @@ var firebaseConfig = {
     if(m) return "اليوم " + parseInt(m[1], 10);
     var n = taskNum(t);
     if(n !== null){
-      var start = Math.floor((n - 6) / 5) * 5 + 6;
-      if(start < 6) start = 6;
+      var start = Math.floor((n - 1) / 5) * 5 + 1;
       return "مهام " + pad2(start) + " – " + pad2(start + 4);
     }
     return "مهام إضافية";
@@ -1099,7 +1182,36 @@ var firebaseConfig = {
       html += byLabel[label].map(poolTaskHTML).join("");
     });
     document.getElementById("listPool").innerHTML = html;
-    document.getElementById("emptyPool").hidden = list.length > 0;
+
+    // ملخص واضح فوق القائمة: كام مهمة وكام مجموعة
+    var sumEl = document.getElementById("poolSummary");
+    if(sumEl){
+      sumEl.hidden = list.length === 0;
+      sumEl.textContent = list.length
+        ? "المخزن فيه " + list.length + " مهمة جاهزة للسحب، متقسمة على " + groups.length + (groups.length === 1 ? " مجموعة" : " مجموعات") + " — ومرتبة برقم المهمة من الأصغر للأكبر."
+        : "";
+    }
+    // حالة الاتصال: المخزن ميبانش «فاضي» وهو لسه بيحمّل أو الاتصال واقع —
+    // قبل كده أي فشل في الاشتراك كان بيعدّي بصمت ويسيب الرسالة دي ظاهرة على طول
+    var statusEl = document.getElementById("poolStatus");
+    var statusHTML = "", statusWarn = false;
+    if(list.length === 0){
+      if(db && !remoteLoaded && !remoteError){
+        statusHTML = '<span>جارٍ تحميل مهام المخزن من قاعدة البيانات… لحظات وتظهر هنا كلها.</span>';
+      } else if(remoteError){
+        statusWarn = true;
+        statusHTML = '<span>تعذّر الاتصال بقاعدة البيانات، فمهام المخزن المشتركة مش ظاهرة دلوقتي. هيتم إعادة المحاولة تلقائيًا، أو اضغط الزر.</span><button type="button" class="btn-retry" data-reconnect="1">إعادة المحاولة</button>';
+      } else if(!db){
+        statusWarn = true;
+        statusHTML = '<span>الصفحة شغالة في الوضع المحلي دلوقتي — مهام المخزن المشتركة بتظهر بس لما الاتصال بقاعدة البيانات يشتغل.</span><button type="button" class="btn-retry" data-reload="1">إعادة تحميل الصفحة</button>';
+      }
+    }
+    if(statusEl){
+      statusEl.innerHTML = statusHTML;
+      statusEl.hidden = !statusHTML;
+      statusEl.className = "pool-status" + (statusWarn ? " warn" : "");
+    }
+    document.getElementById("emptyPool").hidden = list.length > 0 || !!statusHTML;
   }
 
   function attHTML(n){
@@ -1377,6 +1489,10 @@ var firebaseConfig = {
 
   // كل أزرار المهام (تفويض واحد لكل الصفحة)
   document.addEventListener("click", function(e){
+    var rc = e.target.closest("[data-reconnect]");
+    if(rc){ reconnectRemote(); return; }
+    var rl = e.target.closest("[data-reload]");
+    if(rl){ location.reload(); return; }
     var day = e.target.closest("[data-day]");
     if(day){ state.selDay = day.getAttribute("data-day"); render(); return; }
     var det = e.target.closest("[data-details]");
@@ -1417,7 +1533,11 @@ var firebaseConfig = {
   loadLocal();
   if(!state.me) state.me = "ahmed";
   render();
-  tryFirebase();
+  if(!tryFirebase()){
+    // مكتبات Firebase محمّلتش (شبكة/حجب) — وضّح إن ده وضع محلي بدل ما يبان إن المخزن اتمسح
+    setModeText("غير متصل بقاعدة البيانات — وضع محلي على هذا الجهاز");
+    render();
+  }
 })();
 </script>
 </body>
